@@ -10,8 +10,13 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "typecheck": "tsc --noEmit",
-    "lint": "eslint ."
+    "dev:supabase": "node dev/supabase.mjs",
+    "dev:supabase:reset": "node dev/supabase.mjs --reset",
+    "typecheck": "next typegen && tsc --noEmit",
+    "lint": "eslint .",
+    "test": "vitest run",
+    "test:e2e": "playwright test",
+    "icons": "node dev/icons.mjs"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",
