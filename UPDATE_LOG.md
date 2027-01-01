@@ -8,7 +8,9 @@ Newest first. Details live in `DEVELOPMENT_NOTES.md`.
 - Set the sign-in addresses in Supabase. Redirects need `/auth/callback**`, now corrected in the README.
 - Added `supabase/live_check.sql`, which passed on the live database and left nothing behind.
 - Switched off **Confirm email** in Supabase at the owner's request. Password reset emails need an email service before they reach players.
-- Not checked yet: anything that needs a real account (sign-up, signed-in pages, uploads).
+- Moved the site from Vercel's US default to London, next to the database. Pages went from 1 to 2.5 seconds to 0.3 to 0.6.
+- Checked with a real account: sign-up, the demo league, every signed-in page, approving a check-in.
+- Not checked yet: logging back in, uploads, a check-in through the live site, joining by invitation, reset emails.
 
 ## 2027-01-01: First version
 
