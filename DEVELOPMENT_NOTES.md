@@ -72,5 +72,5 @@ The stand-in supports only what the app uses. If a new query fails locally with 
 
 - Kilograms only.
 - No push notifications, reminder emails or health-app syncing.
-- Supabase's own email sender is for testing. Real use needs SMTP or email confirmation switched off. See the README.
+- **Email:** the owner chose to switch off **Confirm email** on the live project (2027-01-01), so friends can join without an email service. Addresses are therefore unverified, and password reset emails will not reach players. To change this, connect SMTP first, then switch it back on. See the README.
 - Extra formats beyond the category battle and the cup, such as team leagues, are not built.

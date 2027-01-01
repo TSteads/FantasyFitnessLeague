@@ -7,7 +7,8 @@ Newest first. Details live in `DEVELOPMENT_NOTES.md`.
 - Created the hosted database, applied the five migrations and deployed to Vercel: https://fantasy-fitness-league-eta.vercel.app
 - Set the sign-in addresses in Supabase. Redirects need `/auth/callback**`, now corrected in the README.
 - Added `supabase/live_check.sql`, which passed on the live database and left nothing behind.
-- Not checked yet: anything that needs a real account (sign-up, emails, uploads). Email setup is still to be decided.
+- Switched off **Confirm email** in Supabase at the owner's request. Password reset emails need an email service before they reach players.
+- Not checked yet: anything that needs a real account (sign-up, signed-in pages, uploads).
 
 ## 2027-01-01: First version
 
