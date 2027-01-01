@@ -2,6 +2,13 @@
 
 Newest first. Details live in `DEVELOPMENT_NOTES.md`.
 
+## 2027-01-01: Put online
+
+- Created the hosted database, applied the five migrations and deployed to Vercel: https://fantasy-fitness-league-eta.vercel.app
+- Set the sign-in addresses in Supabase. Redirects need `/auth/callback**`, now corrected in the README.
+- Added `supabase/live_check.sql`, which passed on the live database and left nothing behind.
+- Not checked yet: anything that needs a real account (sign-up, emails, uploads). Email setup is still to be decided.
+
 ## 2027-01-01: First version
 
 - Built the database: tables, scoring engine, permissions, storage rules and the demo league.
@@ -11,4 +18,4 @@ Newest first. Details live in `DEVELOPMENT_NOTES.md`.
   - "Approve all" and the review counter included the administrator's own check-in, which they cannot approve. Reopen and goal requests were missing from the counter.
   - Pages used the web server's clock while rules used the database's. Both now use the database's.
 - Checked: 68 database tests, 11 browser scenarios, 31 pages on desktop and phone, lint, types, production build.
-- Not checked: hosted Supabase and Vercel. Deployment still needs the owner's accounts.
+- Not checked at this point: hosted Supabase and Vercel.

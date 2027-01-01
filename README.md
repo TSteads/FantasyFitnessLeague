@@ -2,6 +2,8 @@
 
 Private fitness competitions between friends, run like fantasy football. Everyone sets their own goal, checks in once a week and earns up to 20 points. You compete in two tables at once: total fitness points, and a head-to-head league with a fixture every gameweek.
 
+**Live site:** https://fantasy-fitness-league-eta.vercel.app
+
 ![The dashboard, showing this week's fixture, the countdown and the latest result](docs/home.png)
 ![The dashboard, head-to-head table and fixtures on a phone](docs/phone.png)
 
@@ -68,8 +70,9 @@ Password reset links are printed in the first terminal. `npm run dev:supabase:re
 
    or open **SQL Editor** and run each file in [`supabase/migrations`](supabase/migrations) in order, `000100` to `000500`. Use one method, not both.
 3. Copy the **Project URL** and the **publishable key** (older projects: `anon` key) from the project's API settings. The app never needs the secret or `service_role` key. Do not put it anywhere in this project.
-4. Under **Authentication > URL Configuration**, set **Site URL** to your web address and add `https://YOUR-ADDRESS/auth/callback` to the redirect URLs. Add `http://localhost:3000/auth/callback` if you develop against this project.
+4. Under **Authentication > URL Configuration**, set **Site URL** to your web address and add `https://YOUR-ADDRESS/auth/callback**` to the redirect URLs (the stars matter, because links carry extra details). Add `http://localhost:3000/auth/callback**` if you develop against this project.
 5. Sort out email. Supabase's built-in sender is for testing: it is heavily limited and may only deliver to your own team. For real players, connect your own sender under **Authentication > Emails > SMTP Settings**. Without one, players can only sign up if you switch off **Confirm email** (Authentication > Sign In / Providers > Email), and password resets will not reach them.
+6. Check it. Paste [`supabase/live_check.sql`](supabase/live_check.sql) into the SQL Editor and run it. It plays a gameweek with made-up players and then undoes everything, so it always ends in an error. You want the one that starts with `LIVE CHECK PASSED`.
 
 Gameweeks open, close and confirm on a five-minute schedule through `pg_cron`. If that extension is unavailable, the same work happens whenever a member opens the app.
 
@@ -77,7 +80,7 @@ Gameweeks open, close and confirm on a five-minute schedule through `pg_cron`. I
 
 1. At [vercel.com/new](https://vercel.com/new), import this GitHub repository. The default settings are right.
 2. Add the environment variables below, then deploy.
-3. Copy the address Vercel gives you into Supabase (step 4 above).
+3. Copy the address shown under **Domains** on the project page, not a guess: the short version of a name may belong to someone else. Put it into Supabase (step 4 above).
 
 From then on, every push to `main` goes live, and every pull request gets its own preview.
 

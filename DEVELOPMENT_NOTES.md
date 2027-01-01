@@ -6,7 +6,11 @@ Reference for anyone changing this project. Keep it accurate: update the relevan
 
 Phases 1 to 3 of the brief are built and tested locally: leagues, goals, check-ins, scoring, tables, fixtures, seasons, cup, awards, achievements, statistics, demo league, installable app.
 
-**Not verified:** the app has not yet run against a hosted Supabase project or on Vercel. All tests use real Postgres (PGlite) and `dev/supabase.mjs`, a stand-in for Supabase's HTTP API. Check these first after deploying: sign-up and password reset emails, photo and avatar upload, and that `pg_cron` was scheduled (`select * from cron.job`).
+**Live since 2027-01-01:** https://fantasy-fitness-league-eta.vercel.app (Vercel project `fantasy-fitness-league`, deploys from `main`). Database: Supabase project `rtengcsadibjlpxunvmc`, London. `fantasy-fitness-league.vercel.app` without `-eta` is someone else's site.
+
+**Checked live:** all five migrations; row level security on all 30 tables, no direct writes, no anonymous access; a full gameweek, tables, outsider access and the demo league through `supabase/live_check.sql`; the `pg_cron` job running; public pages and the redirect to login.
+
+**Not checked live:** sign-up, log in, confirmation and reset emails, photo and avatar upload, and the signed-in pages. They need a real account. Migrations were run in the SQL Editor, so the Supabase command line has no record of them: run `supabase migration repair --status applied` for each before ever using `db push`.
 
 ## Shape of the code
 
@@ -59,6 +63,7 @@ Phases 1 to 3 of the brief are built and tested locally: leagues, goals, check-i
 | --- | --- |
 | `npm test` | 68 tests: scoring rules, season lifecycle, permissions, demo |
 | `npm run test:e2e` | 11 scenarios in Chrome against the production build, with its own database and ports (54322, 3100). Set `PW_CHANNEL` for another browser |
+| `supabase/live_check.sql` | Run in the SQL Editor of a hosted project. Plays a gameweek and undoes it. Success is an error starting `LIVE CHECK PASSED` |
 | `npm run tour -- folder` | Every page on desktop and phone: status, console errors, sideways overflow, screenshots |
 
 The stand-in supports only what the app uses. If a new query fails locally with "is not available locally", extend `dev/supabase.mjs`. It does not reproduce email delivery, rate limits or email confirmation.
