@@ -2,6 +2,24 @@
 
 Newest first. Details live in `DEVELOPMENT_NOTES.md`.
 
+## 2027-01-01: Playtest and polish (not live yet)
+
+Tested by playing as several people in separate browser sessions on a local production build. 16 of the 22 first playtest scenarios failed, one of them because the test expected the wrong thing. All fixed:
+
+- **Names:** a taken username was silently changed, even when several people signed up at once. It is now refused, with a live check while typing. Freed names are held for 90 days. Blank-looking display names are refused and shared ones show the username too.
+- **Acting at once:** a five-use invitation let in 20 people, and approving while players edited could deadlock. Both fixed, and proven on real PostgreSQL.
+- **Lost work:** errors, refreshes and expired logins no longer empty a form. A double tap no longer sends a check-in unread.
+- **Leagues:** rejoining during a season locked the player out. Declined requests now say so, and invitations have "Not now".
+- **Getting around:** notifications open their own league and are marked read. Player and season pages have titles. Pages refresh when others act.
+- **Keyboard:** dialogs lost focus when they opened.
+- **Layouts:** long names and narrow screens no longer push pages sideways. Tablets have a narrow menu, and wide screens three columns.
+- **New:** a reminder to save login details, show/hide password, remembered table choice, a "Waiting for you" strip for administrators, how points work, and a new look with depth and motion.
+- **Large leagues:** lists over 1000 rows would have been cut short by the API. They are now read in parts.
+
+Checked: 84 database tests, 36 browser scenarios, 279 page views on nine screen sizes, axe accessibility checks on every page, memory over 96 page changes.
+
+Not checked: anything on the live site, real phones, Safari or Firefox, reset emails.
+
 ## 2027-01-01: Put online
 
 - Created the hosted database, applied the five migrations and deployed to Vercel: https://fantasy-fitness-league-eta.vercel.app
