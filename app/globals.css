@@ -1,8 +1,8 @@
 @import 'tailwindcss';
 
 @theme {
-  --color-bg: #111312;
-  --color-panel: #171a19;
+  --color-bg: #0e1110;
+  --color-panel: #151917;
   --color-card: #1c201e;
   --color-raised: #252a27;
   --color-line: #2e3430;
@@ -21,38 +21,71 @@
   --font-sans: var(--font-archivo), system-ui, sans-serif;
   --font-display: var(--font-barlow), 'Arial Narrow', sans-serif;
   --radius-card: 14px;
-  --animate-rise: rise 0.35s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  --ease-out-soft: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --shadow-card: inset 0 1px 0 rgb(255 255 255 / 0.045), 0 1px 2px rgb(0 0 0 / 0.35), 0 10px 24px -14px rgb(0 0 0 / 0.7);
+  --shadow-lift: inset 0 1px 0 rgb(255 255 255 / 0.07), 0 2px 4px rgb(0 0 0 / 0.4), 0 18px 36px -16px rgb(0 0 0 / 0.85);
+  --breakpoint-3xl: 112rem;
+  --breakpoint-4xl: 160rem;
+  --animate-rise: rise 0.35s var(--ease-out-soft) both;
+  --animate-page: rise 0.28s var(--ease-out-soft) backwards;
+  --animate-grow: grow 0.7s var(--ease-out-soft) backwards;
+  --animate-pop: pop 0.5s cubic-bezier(0.3, 1.4, 0.5, 1) backwards;
+  --animate-progress: progress 8s 0.12s cubic-bezier(0.1, 0.7, 0.2, 1) both;
   @keyframes rise { from { opacity: 0; transform: translateY(8px); } }
+  @keyframes grow { from { transform: scaleX(0); } }
+  @keyframes pop { from { opacity: 0; transform: scale(0.85); } }
+  @keyframes progress { from { transform: scaleX(0); opacity: 0; } 2% { opacity: 1; } to { transform: scaleX(0.95); } }
 }
 
 @layer base {
-  html { color-scheme: dark; background: var(--color-bg); -webkit-text-size-adjust: 100%; }
-  body { @apply bg-bg text-ink font-sans text-[15px] leading-normal antialiased; }
+  html { interpolate-size: allow-keywords; color-scheme: dark; background: var(--color-bg); -webkit-text-size-adjust: 100%; }
+  body { @apply text-ink font-sans text-[15px] leading-normal antialiased wrap-anywhere; }
+  body::before { content: ''; position: fixed; inset: 0; z-index: -1; pointer-events: none; background: radial-gradient(70rem 32rem at 65% -12rem, rgb(200 244 50 / 0.055), transparent 70%); }
   h1, h2, h3 { @apply font-display font-semibold leading-none text-balance; }
   button, [role='button'], summary, label:has(input[type='radio'], input[type='checkbox']) { cursor: pointer; }
   button:disabled { cursor: not-allowed; }
+  /* A grid's columns never grow past the page to fit what is in them. Column classes still decide everything else. */
+  :where(.grid) { grid-template-columns: minmax(0, 1fr); }
+  /* Long names may break anywhere, but never the numbers and headings of a table. */
+  table { overflow-wrap: normal; }
+  summary { list-style: none; }
+  summary::-webkit-details-marker { display: none; }
+  summary::before { content: ''; display: inline-block; flex: none; width: 1rem; height: 1rem; margin-right: 0.375rem; vertical-align: -0.15em; transition: transform 0.2s var(--ease-out-soft); background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%2398a29b' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 4 4 4-4 4'/%3E%3C/svg%3E"); }
+  details[open] > summary::before { transform: rotate(90deg); }
+  details::details-content { height: 0; opacity: 0; overflow: clip; transition: height 0.25s var(--ease-out-soft), opacity 0.2s ease-out, content-visibility 0.25s allow-discrete; }
+  details[open]::details-content { height: auto; opacity: 1; }
   :focus-visible { outline: 2px solid var(--color-lime); outline-offset: 2px; }
   ::selection { background: var(--color-lime); color: var(--color-bg); }
   input[type='number'] { appearance: textfield; }
   input::-webkit-outer-spin-button, input::-webkit-inner-spin-button { appearance: none; margin: 0; }
   dialog { margin: auto; }
-  dialog::backdrop { background: rgb(8 10 9 / 0.72); }
+  dialog, dialog::backdrop { opacity: 0; transition: opacity 0.18s ease-out, transform 0.24s var(--ease-out-soft), overlay 0.24s allow-discrete, display 0.24s allow-discrete; }
+  dialog { transform: translateY(14px) scale(0.98); }
+  dialog::backdrop { background: rgb(6 8 7 / 0.76); }
+  dialog[open] { opacity: 1; transform: none; }
+  dialog[open]::backdrop { opacity: 1; }
+  @starting-style { dialog[open] { opacity: 0; transform: translateY(14px) scale(0.98); } dialog[open]::backdrop { opacity: 0; } }
+  html:has(dialog[open]) { overflow: hidden; scrollbar-gutter: stable; }
 }
 
 @layer components {
-  .card { @apply rounded-card border border-line bg-card; }
-  .num { font-family: var(--font-display); font-weight: 600; font-variant-numeric: tabular-nums lining-nums; line-height: 1; }
-  .field { @apply w-full rounded-lg border border-edge bg-panel px-3 h-11 text-base text-ink placeholder:text-mute/80 transition-colors hover:border-mute focus:border-lime focus:outline-none; }
+  .card { @apply rounded-card border border-line bg-card shadow-card; }
+  /* A card that is itself a link. */
+  .card-link { @apply transition duration-200 ease-out-soft hover:-translate-y-0.5 hover:border-edge hover:shadow-lift active:translate-y-0 active:scale-[0.995]; }
+  /* On phones a dialog comes up from the bottom, within reach of a thumb. */
+  .dialog { @apply w-[calc(100%-1.5rem)] max-w-md max-h-[calc(100dvh-1.5rem)] overflow-y-auto overscroll-contain whitespace-normal rounded-2xl border border-edge bg-card p-0 text-left text-ink shadow-lift max-sm:mb-[max(0.75rem,env(safe-area-inset-bottom))]; }
+  .num { font-family: var(--font-display); font-weight: 600; font-variant-numeric: tabular-nums lining-nums; line-height: 1; overflow-wrap: normal; }
+  .field { @apply w-full rounded-lg border border-edge bg-panel px-3 h-11 text-base text-ink shadow-[inset_0_1px_2px_rgb(0_0_0/0.35)] placeholder:text-mute/80 transition hover:border-mute focus:border-lime focus:ring-3 focus:ring-lime/15 focus:outline-none; }
   textarea.field { @apply h-auto py-2.5 leading-normal; }
   select.field { @apply appearance-none pr-9 bg-no-repeat;
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%2398a29b' stroke-width='2'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E"); background-position: right 0.75rem center; }
-  .btn { @apply inline-flex items-center justify-center gap-2 rounded-lg px-4 h-11 text-[15px] font-semibold whitespace-nowrap transition-colors disabled:opacity-50; }
+  .btn { @apply inline-flex items-center justify-center gap-2 rounded-lg px-4 h-11 text-[15px] font-semibold whitespace-nowrap select-none transition duration-150 ease-out-soft active:scale-[0.97] disabled:pointer-events-none disabled:opacity-45 aria-busy:opacity-80; }
   .btn-sm { @apply h-9 px-3 text-sm; }
-  .btn-primary { @apply bg-lime text-bg hover:bg-[#d9ff4f]; }
-  .btn-plain { @apply border border-edge bg-transparent text-ink hover:bg-raised; }
+  .btn-primary { @apply bg-linear-to-b from-[#d6fb56] to-[#bbe728] text-bg shadow-[inset_0_1px_0_rgb(255_255_255/0.45),0_1px_2px_rgb(0_0_0/0.5)] hover:brightness-108 active:brightness-95; }
+  .btn-plain { @apply border border-edge bg-raised/50 text-ink hover:border-mute/70 hover:bg-raised; }
   .btn-quiet { @apply text-soft hover:bg-raised hover:text-ink; }
   .btn-danger { @apply border border-down/50 text-down hover:bg-down/10; }
-  .choice { @apply relative flex gap-3 rounded-xl border border-line bg-panel p-3.5 transition-colors hover:border-edge has-checked:border-lime has-checked:bg-lime/5 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-lime; }
+  .choice { @apply relative flex gap-3 rounded-xl border border-line bg-panel p-3.5 transition duration-150 hover:border-edge active:scale-[0.985] has-checked:border-lime has-checked:bg-lime/5 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-lime; }
   .tab { @apply inline-flex items-center h-11 border-b-2 border-transparent px-1 text-[15px] font-medium text-mute whitespace-nowrap hover:text-ink transition-colors; }
   .tab[aria-current='page'] { @apply border-lime text-ink; }
   .link { @apply text-ink underline decoration-edge underline-offset-4 hover:decoration-lime; }

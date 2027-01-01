@@ -61,7 +61,7 @@ export default async function CheckIn({ searchParams }: { searchParams: Promise<
           })() : current ? <Submitted checkin={current} canEdit={canEdit && !league.is_demo} demo={league.is_demo} scoring={scoring} />
             : <Card><Empty title={league.is_demo ? `${ctx.subject.display_name} has not checked in yet` : 'This gameweek is closed'}>{league.is_demo ? 'Demo players cannot submit. Create your own league to try a real check-in.' : 'You did not check in, so this gameweek scores 0 points.'}</Empty></Card>}
         </div>
-        <aside className="card order-1 p-5 lg:order-2">
+        <aside aria-label="Your check-in so far" className="card order-1 p-5 lg:order-2">
           <p className="text-mute">{reopened ? 'Time left to change it' : late ? 'Late window closes in' : 'Time left'}</p>
           <Countdown to={deadline} now={nowMs} className="mt-2.5 text-4xl" />
           <p className="mt-4 border-t border-line pt-4"><span className="text-mute">Status </span><strong>{!current ? 'Not submitted' : current.status === 'reopened' ? 'Open for changes' : current.status === 'approved' ? 'Approved' : 'Submitted, awaiting review'}</strong></p>
@@ -74,7 +74,7 @@ export default async function CheckIn({ searchParams }: { searchParams: Promise<
 function Submitted({ checkin: c, canEdit, demo, scoring }: { checkin: Checkin; canEdit: boolean; demo: boolean; scoring: { goal_max: number; workouts_max: number; nutrition_max: number; checkin_max: number } }) {
   return (
     <Card title={c.status === 'approved' ? 'Your score' : 'Provisional score'} action={<More href="/check-in/history">Details</More>}>
-      <p className="num mb-6 mt-2 text-7xl">{pts(c.provisional.total)}<span className="text-3xl text-mute"> / {pts(c.provisional.max)}</span></p>
+      <p className="num mb-6 mt-2 origin-left animate-pop text-7xl">{pts(c.provisional.total)}<span className="text-3xl text-mute"> / {pts(c.provisional.max)}</span></p>
       <Breakdown points={c.provisional} max={{ goal: scoring.goal_max, workouts: scoring.workouts_max, nutrition: scoring.nutrition_max, checkin: scoring.checkin_max }} />
       <p className="mt-5 text-soft">Personal goal: {levelName[c.goal_result].toLowerCase()}.</p>
       {c.flags.map((f) => <p key={f} className="mt-1 text-warn">{flagText[f]}.</p>)}

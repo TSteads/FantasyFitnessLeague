@@ -4,9 +4,8 @@ import { cookies } from 'next/headers';
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { LEAGUE_COOKIE, VIEW_AS_COOKIE } from '@/lib/data';
-import { type ActionState, call, checked, number, text } from './run';
+import { type ActionState, call, checked, LEAGUE_COOKIE_OPTIONS as COOKIE, number, text } from './run';
 
-const COOKIE = { path: '/', httpOnly: true, sameSite: 'lax', maxAge: 31_536_000, secure: process.env.NODE_ENV === 'production' } as const;
 const choose = async (id: string) => void (await cookies()).set(LEAGUE_COOKIE, id, COOKIE);
 
 export async function switchLeague(form: FormData) {

@@ -1,35 +1,15 @@
-import { type Browser, type BrowserContext, expect, type Page, test } from '@playwright/test';
+import { expect, type Page, test } from '@playwright/test';
+import { API, api, email, people, png, reset, setClock, signUp } from './helpers';
 
 // One league, four friends and an outsider, from sign-up to champions. Later tests build on earlier ones.
 test.describe.configure({ mode: 'serial' });
 
-const API = 'http://localhost:54322';
-const PASSWORD = 'correct-horse-9';
-const people: Record<string, { page: Page; context: BrowserContext }> = {};
-const email = (name: string) => `${name.toLowerCase()}@example.test`;
-const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAACgAAAA8CAIAAACb22+3AAAACXBIWXMAAAPoAAAD6AG1e1JrAAAAWklEQVRYhe3YwQkAIBADQXtKcekpVVqGPgb8C6IOtyfrk3VsPEcdl6ue03wg8WUWEsNisTgsBovF4rAYLJoWazCfFBHxpXLTBLZIihVRg8VicVgMFovF/cfiBbiXdDXElTggAAAAAElFTkSuQmCC', 'base64');
 let code = '';
 let start = 0; // first moment of gameweek 1
 
 const at = (week: number, day: number, hour: number) => new Date(start + (((week - 1) * 7 + day) * 24 + hour) * 3_600_000);
-const clock = async (now: Date) => { await fetch(`${API}/local/now`, { method: 'POST', body: JSON.stringify({ now: now.toISOString() }) }); };
+const clock = setClock;
 const toast = (page: Page, text: string | RegExp) => expect(page.getByText(text).first()).toBeVisible();
-
-async function signUp(browser: Browser, name: string, path = '/register') {
-  const context = await browser.newContext();
-  const page = await context.newPage();
-  const errors: string[] = [];
-  page.on('pageerror', (e) => errors.push(e.message));
-  people[name] = { page, context };
-  await page.goto(path);
-  if (!page.url().includes('/register')) await page.getByRole('link', { name: 'Create an account' }).click();
-  await page.getByLabel('Username').fill(name);
-  await page.getByLabel('Email').fill(email(name));
-  await page.getByLabel('Password').fill(PASSWORD);
-  await page.getByRole('button', { name: 'Create account' }).click();
-  await page.waitForURL((u) => !u.pathname.startsWith('/register'));
-  return page;
-}
 
 async function checkIn(name: string, o: { workouts?: number; nutrition?: 'Yes' | 'Mostly' | 'No'; goal: string; photo?: boolean }) {
   const { page } = people[name];
@@ -53,11 +33,7 @@ async function checkIn(name: string, o: { workouts?: number; nutrition?: 'Yes' |
 }
 const score = (name: string) => people[name].page.locator('main .num.text-7xl').innerText().then((t) => t.split('/')[0].trim());
 
-async function api(name: string, path: string, init: { method?: string; body?: unknown } = {}) {
-  const login = await (await fetch(`${API}/auth/v1/token?grant_type=password`, { method: 'POST', body: JSON.stringify({ email: email(name), password: PASSWORD }) })).json();
-  const res = await fetch(`${API}/rest/v1/${path}`, { method: init.method ?? 'GET', headers: { Authorization: `Bearer ${login.access_token}`, 'Content-Type': 'application/json', Prefer: 'return=representation' }, body: init.body ? JSON.stringify(init.body) : undefined });
-  return { status: res.status, data: await res.json().catch(() => null) };
-}
+test.beforeAll(async () => { await reset(); });
 
 test('the owner registers and creates a private league', async ({ browser }) => {
   const page = await signUp(browser, 'Alex');
@@ -295,7 +271,7 @@ test('accounts: picture, log out, password reset, erase and delete', async () =>
   await cal.goto((await (await fetch(`${API}/local/last-link`)).json()).href);
   await cal.getByLabel('New password').fill('another-horse-7');
   await cal.getByLabel('Repeat it').or(cal.getByLabel(/again|repeat/i)).first().fill('another-horse-7');
-  await cal.getByRole('button', { name: /password/i }).click();
+  await cal.getByRole('button', { name: 'Save password' }).click();
   await cal.waitForURL('**/home');
 
   await cal.goto('/settings');

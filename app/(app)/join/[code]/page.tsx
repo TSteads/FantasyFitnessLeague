@@ -29,7 +29,7 @@ export default async function Join({ params }: { params: Promise<{ code: string 
         <p className="mb-5 text-mute">{plural(league.members, 'member')}. {league.requires_approval ? 'An administrator approves new members.' : 'You can start right away.'}</p>
         {league.my_status === 'active' ? <form action={switchLeague}><input type="hidden" name="league" value={league.league_id} /><button className="btn btn-primary">You are already in. Open league</button></form>
           : league.my_status === 'pending' ? <p className="font-semibold">Your request is waiting for approval.</p>
-          : <ActionForm action={joinLeague} hidden={{ code }} className="grid gap-4"><div><Submit>{league.requires_approval ? 'Ask to join' : 'Join league'}</Submit></div></ActionForm>}
+          : <ActionForm action={joinLeague} hidden={{ code }} className="grid gap-4"><div className="flex flex-wrap gap-2"><Submit>{league.requires_approval ? 'Ask to join' : 'Join league'}</Submit><Link href="/home" className="btn btn-quiet">Not now</Link></div></ActionForm>}
       </Card>
     </div>
   );

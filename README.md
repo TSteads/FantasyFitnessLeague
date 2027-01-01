@@ -68,7 +68,7 @@ Password reset links are printed in the first terminal. `npm run dev:supabase:re
    npx supabase db push
    ```
 
-   or open **SQL Editor** and run each file in [`supabase/migrations`](supabase/migrations) in order, `000100` to `000500`. Use one method, not both.
+   or open **SQL Editor** and run each file in [`supabase/migrations`](supabase/migrations) in order, `000100` to `000600`. Use one method, not both.
 3. Copy the **Project URL** and the **publishable key** (older projects: `anon` key) from the project's API settings. The app never needs the secret or `service_role` key. Do not put it anywhere in this project.
 4. Under **Authentication > URL Configuration**, set **Site URL** to your web address and add `https://YOUR-ADDRESS/auth/callback**` to the redirect URLs (the stars matter, because links carry extra details). Add `http://localhost:3000/auth/callback**` if you develop against this project.
 5. Sort out email. Supabase's built-in sender is for testing: it is heavily limited and may only deliver to your own team. For real players, connect your own sender under **Authentication > Emails > SMTP Settings**. Without one, players can only sign up if you switch off **Confirm email** (Authentication > Sign In / Providers > Email), and password resets will not reach them.
@@ -122,9 +122,9 @@ To change the database, add a **new** file to `supabase/migrations` and run `npx
 
 | Command | What it does |
 | --- | --- |
-| `npm test` | Scoring, season, permission and demo tests against a real Postgres engine |
-| `npm run test:e2e` | Four friends and an outsider play a season in Google Chrome, against the production build |
-| `npm run tour -- out` | Screenshots every page on desktop and phone, and reports errors and overflow (needs the app running) |
+| `npm test` | Scoring, season, permission, account and demo tests, plus many people acting at the same instant on a real PostgreSQL server |
+| `npm run test:e2e` | A whole season in Google Chrome against the production build, then a playtest: mistakes, double clicks, refreshes, clashes and snooping, each player in their own browser session |
+| `npm run sweep -- out` | Opens every page on nine screen sizes, from a 320 px phone to an ultrawide monitor, and reports errors, anything that does not fit and accessibility faults (needs the app running) |
 | `npm run icons` | Rebuilds the app icons |
 
 ## Good to know

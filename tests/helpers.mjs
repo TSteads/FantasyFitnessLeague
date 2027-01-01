@@ -14,7 +14,7 @@ export class World {
     return w;
   }
   async user(username) {
-    const { rows } = await this.db.query(`insert into auth.users (email, raw_user_meta_data) values ($1, $2) returning id`, [`${username}@example.test`, { username, display_name: username }]);
+    const { rows } = await this.db.query(`insert into auth.users (email, raw_user_meta_data) values ($1, $2) returning id`, [`${username}-${Math.random()}@example.test`, { username, display_name: username }]);
     return rows[0].id;
   }
   async as(user, sql, params = []) {

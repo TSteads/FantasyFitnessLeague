@@ -29,6 +29,8 @@ export async function proxy(request: NextRequest) {
     for (const c of response.cookies.getAll()) r.cookies.set(c);
     return r;
   };
+  // A form sent after the session ended goes through, so its page can explain. The database refuses the action itself.
+  if (!signedIn && request.headers.has('next-action')) return response;
   if (!signedIn && !PUBLIC.includes(pathname)) return redirect(`/login?next=${encodeURIComponent(pathname + search)}`);
   if (signedIn && ['/', '/login', '/register'].includes(pathname)) return redirect('/home');
   return response;

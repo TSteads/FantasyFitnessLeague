@@ -4,6 +4,7 @@ import { Plus, Trash2 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useState, useTransition } from 'react';
 import { saveGoal } from '@/lib/actions/season';
+import { useDraft } from '@/lib/use-draft';
 import type { Category, Goal, GoalPrivate, GoalType } from '@/lib/types';
 import { Field, FormError, Submit, useToast } from './forms';
 
@@ -34,6 +35,9 @@ export function GoalForm({ season, weeks, goal, body, needsReason, needsApproval
   const [pending, start] = useTransition();
   const toast = useToast();
   const router = useRouter();
+  const [resumed, setResumed] = useState(false);
+  const saved = { category, type, v, targets };
+  const clearDraft = useDraft(`goal:${season}:${goal?.version ?? 0}`, saved, (d: typeof saved) => { setCategory(d.category); setType(d.type); setV(d.v); setTargets(d.targets); setResumed(true); });
   const input = (name: string, extra: React.InputHTMLAttributes<HTMLInputElement> = {}) => (
     <input className="field" name={name} value={v[name]} onChange={(e) => setV({ ...v, [name]: e.target.value })} {...extra} />
   );
@@ -50,10 +54,12 @@ export function GoalForm({ season, weeks, goal, body, needsReason, needsApproval
 
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
+    if (pending) return;
     setError('');
     start(async () => {
       const r = await saveGoal(season, { ...v, category, goal_type: chosen, strength_targets: targets.filter((t) => t.exercise.trim()) });
       if (r.error) return setError(r.error);
+      clearDraft();
       toast(r.ok!);
       router.push('/goals');
     });
@@ -61,6 +67,7 @@ export function GoalForm({ season, weeks, goal, body, needsReason, needsApproval
 
   return (
     <form onSubmit={submit} className="grid gap-8">
+      {resumed && <p role="status" className="-mb-4 text-sm text-mute">Picked up where you left off. Nothing has been saved yet.</p>}
       <fieldset>
         <legend className="mb-3 text-lg font-semibold">What are you working on?</legend>
         <div className="grid gap-3 sm:grid-cols-3">

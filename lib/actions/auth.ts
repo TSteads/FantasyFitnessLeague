@@ -23,6 +23,9 @@ const MESSAGES: Record<string, string> = {
   email_address_invalid: 'Enter a valid email address.',
   signup_disabled: 'New accounts are switched off at the moment.',
 };
+const USERNAME: Record<string, string> = {
+  taken: 'That username is taken. Choose another.', reserved: 'That username is reserved. Choose another.', invalid: 'Usernames use 3 to 20 letters, numbers or underscores.',
+};
 const message = (e: { code?: string }) => MESSAGES[e.code ?? ''] ?? 'Something went wrong. Please try again.';
 
 export async function login(_: ActionState, form: FormData): Promise<ActionState> {
@@ -39,13 +42,17 @@ export async function register(_: ActionState, form: FormData): Promise<ActionSt
   if (password.length < 8) return { error: 'Use a password of at least 8 characters.' };
   const next = safePath(text(form, 'next'));
   const db = await createClient();
+  const taken = async () => USERNAME[String((await db.rpc('username_status', { p_username: username })).data)];
+  const clash = await taken();
+  if (clash) return { error: clash };
   const { data, error } = await db.auth.signUp({
     email: text(form, 'email'), password,
     options: { data: { username, display_name: text(form, 'display_name') || username }, emailRedirectTo: `${await origin()}/auth/callback?next=${encodeURIComponent(next)}` },
   });
-  if (error) return { error: message(error) };
+  // The database refuses the whole sign-up if somebody took the name in the meantime, so ask it again why.
+  if (error) return { error: ((error.status ?? 0) >= 500 && (await taken())) || message(error) };
   if (!data.session) return { ok: 'Check your email for a link to confirm your account.' };
-  redirect(next);
+  redirect(`/welcome?next=${encodeURIComponent(next)}`);
 }
 
 export async function logout() {
@@ -69,5 +76,6 @@ export async function setPassword(_: ActionState, form: FormData): Promise<Actio
   const db = await createClient();
   const { error } = await db.auth.updateUser({ password });
   if (error) return { error: message(error) };
+  if (form.get('stay')) return { ok: 'Password changed' };
   redirect('/home');
 }

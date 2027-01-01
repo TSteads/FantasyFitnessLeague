@@ -27,7 +27,7 @@ export default async function History() {
     <div className="max-w-3xl">
       <PageHead title="Past check-ins" sub={ctx.league.is_demo ? ctx.subject.display_name : undefined}><Link href="/check-in" className="btn btn-plain">This gameweek</Link></PageHead>
       {!list.length && <Card><Empty title="No check-ins yet">Each one you submit is kept here, with every change made to it.</Empty></Card>}
-      <div className="grid gap-3">
+      <div className="grid grid-cols-1 gap-3">
         {list.map((c) => {
           const week = weeks.find((w) => w.id === c.gameweek_id);
           const body = bodies.find((b) => b.checkin_id === c.id);

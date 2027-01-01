@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Countdown } from '@/components/countdown';
+import { LinkPending } from '@/components/link-pending';
 import { Match } from '@/components/match';
 import { ScrollStrip } from '@/components/scroll-strip';
 import { Card, Empty, PageHead, ResultMark } from '@/components/ui';
@@ -27,7 +28,7 @@ export default async function Fixtures({ searchParams }: { searchParams: Promise
     <>
       <PageHead title="Fixtures" sub={season.name} />
       <ScrollStrip label="Gameweek" current={week.number} className="-mx-4 mb-6 flex gap-1.5 px-4 pb-1 sm:mx-0 sm:px-0">
-        {gameweeks.map((g) => <Link key={g.id} href={`/fixtures?gw=${g.number}`} scroll={false} aria-current={g.id === week.id ? 'page' : undefined} className={`flex h-14 min-w-14 shrink-0 flex-col items-center justify-center rounded-lg px-2 ${g.id === week.id ? 'bg-lime text-bg' : 'border border-line text-soft hover:bg-raised'}`}><span className="num text-xl"><span className="sr-only">Gameweek </span>{g.number}</span><span className={`mt-1 text-[11px] leading-none ${g.id === week.id ? '' : 'text-mute'}`}>{g.id === current.id && g.status !== 'confirmed' ? 'Now' : date(g.starts_at, league.timezone)}</span></Link>)}
+        {gameweeks.map((g) => <Link key={g.id} href={`/fixtures?gw=${g.number}`} scroll={false} aria-current={g.id === week.id ? 'page' : undefined} className={`flex h-14 min-w-14 shrink-0 flex-col items-center justify-center rounded-lg px-2 transition active:scale-95 ${g.id === week.id ? 'bg-lime text-bg' : 'border border-line text-soft hover:bg-raised'}`}><span className="num text-xl"><span className="sr-only">Gameweek </span>{g.number}</span><span className={`mt-1 text-[11px] leading-none ${g.id === week.id ? '' : 'text-mute'}`}>{g.id === current.id && g.status !== 'confirmed' ? 'Now' : date(g.starts_at, league.timezone)}</span><LinkPending /></Link>)}
       </ScrollStrip>
       <div className="mb-4 flex flex-wrap items-end justify-between gap-3"><div><h2 className="text-3xl">Gameweek {week.number}</h2><p className="mt-1.5 text-mute">{STATUS[week.status]}</p></div>
         {week.status === 'open' && Date.parse(week.deadline_at) > nowMs && <p className="flex items-center gap-3 text-mute">Deadline in <Countdown to={week.deadline_at} now={nowMs} className="text-2xl text-ink" /></p>}</div>

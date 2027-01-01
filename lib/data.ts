@@ -22,6 +22,17 @@ export async function one<T>(query: PromiseLike<{ data: unknown; error: { messag
   return (data ?? null) as T | null;
 }
 
+// For tables that grow all season. The API returns 1000 rows at most, so a big league needs several requests.
+const PAGE = 1000;
+async function every<T>(page: (from: number, to: number) => PromiseLike<{ data: unknown; error: { message: string } | null }>): Promise<T[]> {
+  const all: T[] = [];
+  for (let from = 0; ; from += PAGE) {
+    const part = await rows<T>(page(from, from + PAGE - 1));
+    all.push(...part);
+    if (part.length < PAGE) return all;
+  }
+}
+
 // Who is signed in, which leagues they have, and which one they are looking at.
 export const getViewer = cache(async () => {
   const userId = await getUserId();
@@ -86,6 +97,22 @@ export const getLeague = cache(async () => {
   };
 });
 
+// What is waiting for this administrator. Somebody else reviews their own check-in when there is another administrator.
+export const getWaiting = cache(async () => {
+  const ctx = await getLeague();
+  const members = ctx.members.filter((m) => m.status === 'pending').length;
+  if (ctx.season?.status !== 'active') return { checkins: 0, goals: 0, members };
+  const others = ctx.members.some((m) => m.status === 'active' && m.role !== 'member' && m.user_id !== ctx.userId);
+  const db = await createClient();
+  const mine = () => db.from('checkins').select('id, user_id').eq('season_id', ctx.season!.id);
+  const [submitted, asked, goals] = await Promise.all([
+    rows<{ id: string; user_id: string }>(mine().eq('status', 'submitted')), rows<{ id: string; user_id: string }>(mine().not('reopen_requested_at', 'is', null)),
+    rows<{ user_id: string }>(db.from('goals').select('user_id').eq('season_id', ctx.season.id).eq('status', 'pending')),
+  ]);
+  const theirs = (x: { user_id: string }) => !(others && x.user_id === ctx.userId);
+  return { checkins: new Set([...submitted, ...asked].filter(theirs).map((c) => c.id)).size, goals: goals.filter(theirs).length, members };
+});
+
 export async function requireAdmin() {
   const ctx = await getLeague();
   if (!ctx.isAdmin) redirect('/home');
@@ -97,7 +124,10 @@ export const getPeople = async (ids: string[]): Promise<People> => {
   if (!unique.length) return {};
   const db = await createClient();
   const list = await rows<Profile>(db.from('profiles').select('*').in('id', unique));
-  return Object.fromEntries(list.map((p) => [p.id, p]));
+  // Two people may pick the same display name. Showing the username as well keeps anyone from passing for somebody else.
+  const key = (p: Profile) => p.display_name.trim().toLowerCase();
+  const seen = Object.groupBy(list.filter((p) => !p.deleted_at), key);
+  return Object.fromEntries(list.map((p) => [p.id, !p.deleted_at && seen[key(p)]!.length > 1 ? { ...p, display_name: `${p.display_name} (@${p.username})` } : p]));
 };
 
 export const getStandings = cache(async (seasonId: string) => {
@@ -107,8 +137,8 @@ export const getStandings = cache(async (seasonId: string) => {
 export const getFixtures = cache(async (seasonId: string) => {
   const db = await createClient();
   const [fixtures, results] = await Promise.all([
-    rows<Fixture>(db.from('fixtures').select('*').eq('season_id', seasonId)),
-    rows<FixtureResult>(db.from('fixture_results').select('*').eq('season_id', seasonId)),
+    every<Fixture>((a, b) => db.from('fixtures').select('*').eq('season_id', seasonId).order('id').range(a, b)),
+    every<FixtureResult>((a, b) => db.from('fixture_results').select('*').eq('season_id', seasonId).order('fixture_id').range(a, b)),
   ]);
   const byId = new Map(results.map((r) => [r.fixture_id, r]));
   return fixtures.map((f) => ({ ...f, result: byId.get(f.id) ?? null }));
@@ -116,7 +146,7 @@ export const getFixtures = cache(async (seasonId: string) => {
 export type FullFixture = Awaited<ReturnType<typeof getFixtures>>[number];
 export const getScores = cache(async (seasonId: string) => {
   const db = await createClient();
-  return rows<Score>(db.from('scores').select('*').eq('season_id', seasonId));
+  return every<Score>((a, b) => db.from('scores').select('*').eq('season_id', seasonId).order('gameweek_id').order('user_id').range(a, b));
 });
 export const getScoring = cache(async (configId: string) => {
   const db = await createClient();
