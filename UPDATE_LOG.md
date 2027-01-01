@@ -2,7 +2,7 @@
 
 Newest first. Details live in `DEVELOPMENT_NOTES.md`.
 
-## 2027-01-01: Playtest and polish (not live yet)
+## 2027-01-01: Playtest and polish
 
 Tested by playing as several people in separate browser sessions on a local production build. 16 of the 22 first playtest scenarios failed, one of them because the test expected the wrong thing. All fixed:
 
@@ -18,7 +18,9 @@ Tested by playing as several people in separate browser sessions on a local prod
 
 Checked: 84 database tests, 36 browser scenarios, 279 page views on nine screen sizes, axe accessibility checks on every page, memory over 96 page changes.
 
-Not checked: anything on the live site, real phones, Safari or Firefox, reset emails.
+Put live the same day: applied migration `000600`, `live_check.sql` passed, all 25 signed-in pages load, and the live username check works.
+
+Not checked: on the live site, signing up through the new form, logging back in, uploads and sending a check-in. Anywhere: real phones, Safari, Firefox, reset emails.
 
 ## 2027-01-01: Put online
 
