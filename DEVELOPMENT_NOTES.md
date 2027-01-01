@@ -8,9 +8,11 @@ Phases 1 to 3 of the brief are built and tested locally: leagues, goals, check-i
 
 **Live since 2027-01-01:** https://fantasy-fitness-league-eta.vercel.app (Vercel project `fantasy-fitness-league`, deploys from `main`). Database: Supabase project `rtengcsadibjlpxunvmc`, London. `fantasy-fitness-league.vercel.app` without `-eta` is someone else's site.
 
-**Checked live:** all five migrations; row level security on all 30 tables, no direct writes, no anonymous access; a full gameweek, tables, outsider access and the demo league through `supabase/live_check.sql`; the `pg_cron` job running; public pages and the redirect to login.
+**Checked live:** all five migrations; row level security on all 30 tables, no direct writes, no anonymous access; a full gameweek, tables, outsider access and the demo league through `supabase/live_check.sql`; the `pg_cron` job running; public pages and the redirect to login; sign-up with a real account; the demo league, all signed-in pages and approving a check-in; home on a phone-sized screen.
 
-**Not checked live:** sign-up, log in, confirmation and reset emails, photo and avatar upload, and the signed-in pages. They need a real account. Migrations were run in the SQL Editor, so the Supabase command line has no record of them: run `supabase migration repair --status applied` for each before ever using `db push`.
+**Hosting region:** `vercel.json` pins the site to London (`lhr1`), next to the database. Vercel's default is the US, which made pages take 1 to 2.5 seconds instead of 0.3 to 0.6. If the database ever moves, move this too.
+
+**Not checked live:** logging back in, photo and avatar upload, submitting a check-in through the site, a second person joining by invitation, and reset emails. Migrations were run in the SQL Editor, so the Supabase command line has no record of them: run `supabase migration repair --status applied` for each before ever using `db push`.
 
 ## Shape of the code
 
