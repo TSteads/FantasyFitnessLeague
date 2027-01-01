@@ -29,7 +29,8 @@ export async function startPostgres() {
   return {
     config: { host: '127.0.0.1', port, user: 'postgres', password, database: 'postgres' },
     async stop() {
-      if (server.exitCode === null) { server.kill('SIGINT'); await once(server, 'close'); }
+      // SIGTERM lets connections that are still closing finish. SIGINT would cut them off, which fails the test run on Linux.
+      if (server.exitCode === null) { const force = setTimeout(() => server.kill('SIGINT'), 10_000); server.kill('SIGTERM'); await once(server, 'close'); clearTimeout(force); }
       await rm(short, { force: true }).catch(() => rm(short, { recursive: false, force: true }));
       await rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
     },

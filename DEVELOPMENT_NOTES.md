@@ -8,13 +8,13 @@ Phases 1 to 3 of the brief are built and tested locally: leagues, goals, check-i
 
 **Live since 2027-01-01:** https://fantasy-fitness-league-eta.vercel.app (Vercel project `fantasy-fitness-league`, deploys from `main`). Database: Supabase project `rtengcsadibjlpxunvmc`, London. `fantasy-fitness-league.vercel.app` without `-eta` is someone else's site.
 
-**Waiting to go live (2027-01-01):** migration `000600` and everything in the "Playtest and polish" entry of the log are on `feat/ffl-app`, tested locally only. Apply `000600` in the SQL Editor first, run `live_check.sql`, then merge to `main`. The migration was rehearsed on real PostgreSQL over existing accounts: nobody's name changed. It can only be run once.
+**Playtest version live since 2027-01-01:** migration `000600` was applied in the SQL Editor and `live_check.sql` passed again. Checked live with a real account: every signed-in page loads (0.2 to 0.6 seconds), the username check answers correctly on the sign-up page, and offline support installs in Chrome. Migration `000600` can only be run once.
 
 **Checked live (the first version):** migrations `000100` to `000500`; row level security on all 30 tables, no direct writes, no anonymous access; a full gameweek, tables, outsider access and the demo league through `supabase/live_check.sql`; the `pg_cron` job running; public pages and the redirect to login; sign-up with a real account; the demo league, all signed-in pages and approving a check-in; home on a phone-sized screen.
 
 **Hosting region:** `vercel.json` pins the site to London (`lhr1`), next to the database. Vercel's default is the US, which made pages take 1 to 2.5 seconds instead of 0.3 to 0.6. If the database ever moves, move this too.
 
-**Not checked live:** logging back in, photo and avatar upload, submitting a check-in through the site, a second person joining by invitation, and reset emails. Migrations were run in the SQL Editor, so the Supabase command line has no record of them: run `supabase migration repair --status applied` for each before ever using `db push`.
+**Not checked live:** logging back in, photo and avatar upload, submitting a check-in through the site, a second person joining by invitation, and reset emails. Migrations were run in the SQL Editor, so the Supabase command line has no record of any of the six: run `supabase migration repair --status applied` for each before ever using `db push`.
 
 ## Shape of the code
 
