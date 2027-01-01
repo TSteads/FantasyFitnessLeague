@@ -61,7 +61,7 @@ export const getLeague = cache(async () => {
   if (!viewer.current) redirect('/leagues');
   const { league, role } = viewer.current;
   const db = await createClient();
-  await one(db.rpc('sync_league', { p_league: league.id }));
+  const now = await one<string>(db.rpc('sync_league', { p_league: league.id }));
   const [seasons, members] = await Promise.all([
     rows<Season>(db.from('seasons').select('*').eq('league_id', league.id).order('number', { ascending: false })),
     rows<Member>(db.from('league_members').select('*').eq('league_id', league.id)),
@@ -73,7 +73,7 @@ export const getLeague = cache(async () => {
   const demoPlayers = league.is_demo ? members.filter((m) => people[m.user_id]?.is_demo).map((m) => m.user_id).sort() : [];
   const subjectId = league.is_demo ? (demoPlayers.find((id) => id === viewer.viewAs) ?? demoPlayers[0]) : viewer.userId;
   const gameweeks = detail?.gameweeks ?? [];
-  const nowMs = new Date().getTime();
+  const nowMs = Date.parse(now!);
   return {
     ...viewer, league, role, isAdmin: role !== 'member', isOwner: role === 'owner',
     members, people, seasons, season: detail?.season ?? null, gameweeks, players: detail?.players ?? [],

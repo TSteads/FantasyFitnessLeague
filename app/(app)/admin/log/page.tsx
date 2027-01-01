@@ -28,7 +28,7 @@ export default async function Log() {
   const log = await rows<Entry>(db.from('audit_logs').select('*').eq('league_id', league.id).order('created_at', { ascending: false }).order('id', { ascending: false }).limit(150));
   const name = (id: string | null) => (id ? (people[id]?.display_name ?? 'A former member') : 'The league');
   return (
-    <Card title="Everything administrators and players changed" flush>
+    <Card title="Every change" flush>
       {log.length ? <ul>{log.map((e) => (
         <li key={e.id} className="flex flex-col gap-x-4 border-t border-line px-4 py-3 sm:flex-row sm:px-5"><time className="w-44 shrink-0 text-sm leading-6 text-mute" dateTime={e.created_at}>{dateTime(e.created_at, league.timezone)}</time>
           <p className="min-w-0">{e.action !== 'member_left' && <strong className="font-semibold">{name(e.actor_id)} </strong>}{say(e, name(e.subject_id))}{typeof e.detail.reason === 'string' && e.detail.reason && <span className="text-mute">. “{e.detail.reason}”</span>}</p></li>))}</ul>

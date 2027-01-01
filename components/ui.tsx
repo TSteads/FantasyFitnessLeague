@@ -3,6 +3,7 @@ import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { categoryName, pts } from '@/lib/format';
 import type { Category } from '@/lib/types';
+import { ScrollStrip } from './scroll-strip';
 
 export function PageHead({ title, sub, children }: { title: ReactNode; sub?: ReactNode; children?: ReactNode }) {
   return (
@@ -58,10 +59,10 @@ export function Figure({ label, value, note }: { label: string; value: ReactNode
 const CATEGORY_MARK: Record<Category, ReactNode> = {
   cutting: <path d="M3 4h10L8 12Z" />, bulking: <path d="M3 12h10L8 4Z" />, maintenance: <path d="M2.5 6.5h11v3h-11z" />,
 };
-export const CategoryTag = ({ category, compact }: { category: Category; compact?: boolean }) => (
+export const CategoryTag = ({ category }: { category: Category }) => (
   <span className="inline-flex items-center gap-1.5 text-sm text-mute" title={categoryName[category]}>
     <svg viewBox="0 0 16 16" className="size-3 shrink-0 fill-soft" aria-hidden="true">{CATEGORY_MARK[category]}</svg>
-    <span className={compact ? 'sr-only' : ''}>{categoryName[category]}</span>
+    {categoryName[category]}
   </span>
 );
 
@@ -128,8 +129,8 @@ export function Breakdown({ points, max }: { points: Record<'goal' | 'workouts' 
 }
 
 export const Tabs = ({ items, current, label }: { items: { href: string; label: string; count?: number }[]; current: string; label: string }) => (
-  <nav aria-label={label} className="-mx-4 mb-6 overflow-x-auto border-b border-line px-4 [scrollbar-width:none] sm:mx-0 sm:px-0">
-    <ul className="flex gap-6">
+  <ScrollStrip label={label} current={current} className="-mx-4 mb-6 border-b border-line px-4 sm:mx-0 sm:px-0">
+    <ul className="flex w-max gap-6 pr-4 sm:pr-0">
       {items.map((t) => (
         <li key={t.href}>
           <Link href={t.href} className="tab" aria-current={t.href === current ? 'page' : undefined}>
@@ -138,7 +139,7 @@ export const Tabs = ({ items, current, label }: { items: { href: string; label: 
         </li>
       ))}
     </ul>
-  </nav>
+  </ScrollStrip>
 );
 
 export function Notice({ tone = 'info', children }: { tone?: 'info' | 'warn'; children: ReactNode }) {

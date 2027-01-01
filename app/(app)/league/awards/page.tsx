@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Avatar } from '@/components/kit';
+import { ScrollStrip } from '@/components/scroll-strip';
 import { Card, Empty } from '@/components/ui';
 import { getLeague, rows } from '@/lib/data';
 import { awardDetail, awardName } from '@/lib/format';
@@ -24,7 +25,7 @@ export default async function Awards({ searchParams }: { searchParams: Promise<{
   return (
     <div className="grid items-start gap-5 lg:grid-cols-[1.5fr_1fr]">
       <Card title={`Gameweek ${week.number}`} flush>
-        <nav aria-label="Gameweek" className="flex gap-1.5 overflow-x-auto px-4 pb-4 sm:px-5">{confirmed.map((g) => <Link key={g.id} href={`/league/awards?gw=${g.number}`} scroll={false} aria-current={g.id === week.id ? 'page' : undefined} className={`num grid h-9 min-w-9 place-items-center rounded-lg px-2 text-lg ${g.id === week.id ? 'bg-lime text-bg' : 'border border-line text-soft hover:bg-raised'}`}>{g.number}</Link>)}</nav>
+        <ScrollStrip label="Gameweek" current={week.number} className="flex gap-1.5 px-4 pb-4 sm:px-5">{confirmed.map((g) => <Link key={g.id} href={`/league/awards?gw=${g.number}`} scroll={false} aria-current={g.id === week.id ? 'page' : undefined} className={`num grid h-9 min-w-9 shrink-0 place-items-center rounded-lg px-2 text-lg ${g.id === week.id ? 'bg-lime text-bg' : 'border border-line text-soft hover:bg-raised'}`}>{g.number}</Link>)}</ScrollStrip>
         <ul>{weekly.map(([kind, list]) => (
           <li key={kind} className="border-t border-line px-4 py-4 sm:px-5"><p className="text-sm text-mute">{awardName[kind]}</p>
             <ul className="mt-2 grid gap-2.5">{list.map((a) => <li key={a.id}><Link href={`/players/${a.user_id}`} className="group flex items-center gap-3"><Avatar person={people[a.user_id]} /><span><span className="block font-semibold group-hover:underline">{people[a.user_id]?.display_name}</span><span className="text-sm text-mute">{awardDetail(kind, a.value)}</span></span></Link></li>)}</ul></li>))}

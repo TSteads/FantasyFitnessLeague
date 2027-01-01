@@ -60,7 +60,7 @@ export function StandingsTable({ rows, people, kind, me, max, compact }: { rows:
                 <Link href={`/players/${r.user_id}`} className="flex min-w-0 items-center gap-3 group">
                   <Avatar person={p} />
                   <span className="min-w-0"><span className="block truncate font-semibold group-hover:underline">{p?.display_name ?? 'Former player'}</span>
-                    <span className="flex min-w-0 items-center gap-2 text-sm text-mute"><CategoryTag category={r.category} compact={compact} />{r.player_status === 'withdrawn' && <span>Withdrawn</span>}</span></span>
+                    <span className="flex min-w-0 items-center gap-2 text-sm text-mute">{!compact && <CategoryTag category={r.category} />}{r.player_status === 'withdrawn' && <span>Withdrawn</span>}</span></span>
                 </Link>
               </td>
               {columns.map((c) => <td key={c.key} className={`py-3 pl-2 text-right ${c.wide ? 'hidden sm:table-cell' : ''} ${c.strong ? 'num pr-4 text-[22px] sm:pr-5 xl:pr-3' : 'tabular-nums text-soft sm:pr-1.5'}`}>{r[c.key] == null ? '–' : (c.show ?? pts)(Number(r[c.key]))}</td>)}

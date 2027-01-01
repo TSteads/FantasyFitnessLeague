@@ -16,7 +16,8 @@
     "lint": "eslint .",
     "test": "vitest run",
     "test:e2e": "playwright test",
-    "icons": "node dev/icons.mjs"
+    "icons": "node dev/icons.mjs",
+    "tour": "node dev/tour.mjs"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",

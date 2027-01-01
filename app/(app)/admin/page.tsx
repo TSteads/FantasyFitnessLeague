@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { ActionForm, ConfirmButton, Field, Submit } from '@/components/forms';
 import { Avatar } from '@/components/kit';
+import { ScrollStrip } from '@/components/scroll-strip';
 import { Card, CategoryTag, Empty, Notice } from '@/components/ui';
 import { approveAll, approveCheckin, correctCheckin, reopenCheckin } from '@/lib/actions/season';
 import { requireAdmin, rows } from '@/lib/data';
@@ -25,16 +26,16 @@ export default async function Review({ searchParams }: { searchParams: Promise<{
     rows<Goal>(db.from('goals').select('*').eq('season_id', season.id)),
   ]);
   const otherAdmins = ctx.members.some((m) => m.status === 'active' && m.role !== 'member' && m.user_id !== ctx.userId);
-  const open = checkins.filter((c) => c.status === 'submitted' && !c.reopen_requested_at);
+  const open = checkins.filter((c) => c.status === 'submitted' && !c.reopen_requested_at && !(c.user_id === ctx.userId && otherAdmins));
   const missing = ctx.players.filter((p) => p.status === 'active' && !checkins.some((c) => c.user_id === p.user_id));
   const order = { submitted: 0, reopened: 1, approved: 2 };
   const live = season.status === 'active';
   const STATUS = { open: 'Open', closed: 'Closed, awaiting confirmation', confirmed: 'Confirmed', scheduled: 'Scheduled', cancelled: 'Cancelled' };
   return (
     <>
-      <nav aria-label="Gameweek" className="mb-5 flex gap-1.5 overflow-x-auto pb-1">
-        {started.map((g) => <Link key={g.id} href={`/admin?gw=${g.number}`} aria-current={g.id === week.id ? 'page' : undefined} className={`num grid h-10 min-w-10 place-items-center rounded-lg px-2 text-lg ${g.id === week.id ? 'bg-lime text-bg' : g.status === 'closed' ? 'border border-warn/60 text-ink' : 'border border-line text-soft hover:bg-raised'}`}><span className="sr-only">Gameweek </span>{g.number}</Link>)}
-      </nav>
+      <ScrollStrip label="Gameweek" current={week.number} className="mb-5 flex gap-1.5 pb-1">
+        {started.map((g) => <Link key={g.id} href={`/admin?gw=${g.number}`} aria-current={g.id === week.id ? 'page' : undefined} className={`num grid h-10 min-w-10 shrink-0 place-items-center rounded-lg px-2 text-lg ${g.id === week.id ? 'bg-lime text-bg' : g.status === 'closed' ? 'border border-warn/60 text-ink' : 'border border-line text-soft hover:bg-raised'}`}><span className="sr-only">Gameweek </span>{g.number}</Link>)}
+      </ScrollStrip>
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
         <div><h2 className="text-2xl">Gameweek {week.number}</h2><p className="mt-1.5 text-mute">{STATUS[week.status]}. {week.status === 'open' ? `Deadline ${dateTime(week.deadline_at, league.timezone)}` : week.status === 'closed' ? 'Results confirm themselves once every check-in is approved.' : ''}</p></div>
         {open.length > 0 && live && <ActionForm action={approveAll} hidden={{ id: week.id }}><Submit>Approve all ({open.length})</Submit></ActionForm>}

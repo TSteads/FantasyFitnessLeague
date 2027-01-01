@@ -71,11 +71,16 @@ export function RaceChart({ data, players, me }: { data: Record<string, number>[
 export function TrendChart({ data, unit, label, target, range, height = 210 }: { data: { x: string; y: number }[]; unit: string; label: string; target?: number | null; range?: [number, number] | null; height?: number }) {
   const values = [...data.map((d) => d.y), ...(target ? [target] : []), ...(range ?? [])];
   const [lo, hi] = [Math.min(...values), Math.max(...values)];
-  const pad = Math.max((hi - lo) * 0.15, hi * 0.005, 0.5);
+  // Round steps, so the axis reads 78, 80, 82 rather than 77.5, 79.5, 81.5.
+  const rough = Math.max((hi - lo) * 1.2, hi * 0.01, 0.4) / 4;
+  const unitStep = 10 ** Math.floor(Math.log10(rough));
+  const step = [1, 2, 5, 10].map((n) => n * unitStep).find((n) => n >= rough)!;
+  const from = Math.max(Math.floor((lo - step * 0.2) / step), 0), to = Math.ceil((hi + step * 0.2) / step);
+  const ticks = Array.from({ length: to - from + 1 }, (_, i) => Number(((from + i) * step).toFixed(4)));
   return (
     <Frame height={height} head={['Gameweek', label]} rows={data.map((d) => [d.x, `${pts(d.y)}${unit}`])}>
       <LineChart data={data} margin={{ left: -12, right: 12, top: 12 }}>
-        <CartesianGrid vertical={false} stroke={GRID} /><XAxis dataKey="x" {...axis} minTickGap={16} /><YAxis {...axis} domain={[Math.floor((lo - pad) * 2) / 2, Math.ceil((hi + pad) * 2) / 2]} tickCount={5} />
+        <CartesianGrid vertical={false} stroke={GRID} /><XAxis dataKey="x" {...axis} minTickGap={16} /><YAxis {...axis} domain={[ticks[0], ticks.at(-1)!]} ticks={ticks} />
         {range && <ReferenceArea y1={range[0]} y2={range[1]} fill={LIME} fillOpacity={0.08} ifOverflow="extendDomain" />}
         {target != null && <ReferenceLine y={target} stroke={SOFT} strokeWidth={1.5} strokeDasharray="6 4" label={{ value: `Target ${pts(target)}${unit}`, fill: SOFT, fontSize: 12, position: 'insideBottomLeft' }} />}
         <Tooltip cursor={{ stroke: MUTE }} content={(p) => <Tip {...p} unit={unit} />} />

@@ -9,6 +9,7 @@ import { logout } from '@/lib/actions/auth';
 import { switchLeague, viewAs } from '@/lib/actions/league';
 import { getLeague, getViewer, rows } from '@/lib/data';
 import { createClient } from '@/lib/supabase/server';
+import type { Checkin } from '@/lib/types';
 
 export default async function AppLayout({ children }: { children: ReactNode }) {
   const viewer = await getViewer();
@@ -17,7 +18,15 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
   let due = false;
   if (ctx?.season?.status === 'active') {
     const db = await createClient();
-    if (ctx.isAdmin) pending = (await rows(db.from('checkins').select('id').eq('season_id', ctx.season.id).eq('status', 'submitted'))).length;
+    if (ctx.isAdmin) {
+      // Only what this administrator can act on: someone else reviews their own check-in when there is another administrator.
+      const otherAdmins = ctx.members.some((m) => m.status === 'active' && m.role !== 'member' && m.user_id !== viewer.userId);
+      const [checkins, goals] = await Promise.all([
+        rows<Pick<Checkin, 'user_id' | 'status' | 'reopen_requested_at'>>(db.from('checkins').select('user_id, status, reopen_requested_at').eq('season_id', ctx.season.id)),
+        rows(db.from('goals').select('id').eq('season_id', ctx.season.id).eq('status', 'pending')),
+      ]);
+      pending = goals.length + checkins.filter((c) => (c.status === 'submitted' || c.reopen_requested_at) && !(otherAdmins && c.user_id === viewer.userId)).length;
+    }
     if (ctx.openWeek && ctx.inSeason && !ctx.league.is_demo) due = (await rows(db.from('checkins').select('id').eq('gameweek_id', ctx.openWeek.id).eq('user_id', viewer.userId))).length === 0;
   }
   if (ctx?.isAdmin) pending += ctx.members.filter((m) => m.status === 'pending').length;
@@ -39,12 +48,12 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
         <header className="sticky top-0 z-20 border-b border-line bg-bg">
           <div className="mx-auto flex h-16 max-w-6xl items-center gap-2 px-4 sm:px-6 lg:px-8">
             <Link href="/home" aria-label="Home" className="shrink-0 md:hidden"><Logo className="size-8" /></Link>
-            {ctx && <AutoSelect action={switchLeague} name="league" value={ctx.league.id} label="Current league" className="w-48 sm:w-64">{options.map((o) => <option key={o.league.id} value={o.league.id}>{o.league.name}</option>)}</AutoSelect>}
-            <div className="ml-auto flex items-center gap-1">
+            {ctx && <AutoSelect action={switchLeague} name="league" value={ctx.league.id} label="Current league" tall className="flex-1 sm:max-w-64">{options.map((o) => <option key={o.league.id} value={o.league.id}>{o.league.name}</option>)}</AutoSelect>}
+            <div className="ml-auto flex shrink-0 items-center sm:gap-1">
               <Link href="/leagues" aria-label="Your leagues: create, join or switch" title="Your leagues" className="grid size-10 place-items-center rounded-lg text-soft hover:bg-raised"><Plus className="size-5" aria-hidden /></Link>
               {admin && <Link href="/admin" aria-label={`Administration${pending ? `, ${pending} to review` : ''}`} className="relative grid size-10 place-items-center rounded-lg text-soft hover:bg-raised md:hidden"><ShieldCheck className="size-5" aria-hidden />{pending > 0 && <span className="absolute right-2 top-2 size-2 rounded-full bg-lime" />}</Link>}
               <Link href="/notifications" aria-label={`Notifications${viewer.unread ? `, ${viewer.unread} unread` : ''}`} className="relative grid size-10 place-items-center rounded-lg text-soft hover:bg-raised"><Bell className="size-5" aria-hidden />{viewer.unread > 0 && <span className="absolute right-2 top-2 size-2 rounded-full bg-lime" />}</Link>
-              <Link href="/settings" aria-label="Your settings" className="ml-1"><Avatar person={viewer.me} /></Link>
+              <Link href="/settings" aria-label="Your settings" className="ml-1 max-sm:hidden"><Avatar person={viewer.me} /></Link>
             </div>
           </div>
           {ctx?.league.is_demo && (
@@ -52,7 +61,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
               <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-4 gap-y-2 px-4 py-2 sm:px-6 lg:px-8">
                 <p className="text-sm"><strong>Demo league.</strong> Fictional players, only visible to you.</p>
                 <div className="flex items-center gap-2 text-sm sm:ml-auto"><span className="text-mute">Viewing as</span>
-                  <AutoSelect action={viewAs} name="player" value={ctx.subjectId} label="View as" className="h-9! w-44">{ctx.demoPlayers.map((id) => <option key={id} value={id}>{ctx.people[id].display_name}</option>)}</AutoSelect>
+                  <AutoSelect action={viewAs} name="player" value={ctx.subjectId} label="View as" className="w-44">{ctx.demoPlayers.map((id) => <option key={id} value={id}>{ctx.people[id].display_name}</option>)}</AutoSelect>
                 </div>
               </div>
             </div>

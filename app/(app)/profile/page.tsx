@@ -10,5 +10,5 @@ export default async function Profile() {
   const { current } = await getViewer();
   if (!current) redirect('/settings');
   const ctx = await getLeague();
-  return <PlayerPage person={ctx.subject} own actions={!ctx.league.is_demo && <><Link href="/settings" className="btn btn-plain">Edit profile</Link><Link href="/goals" className="btn btn-plain">Your goal</Link></>} />;
+  return <PlayerPage person={ctx.subject} own actions={<><Link href="/settings" className="btn btn-plain">{ctx.league.is_demo ? 'Your settings' : 'Edit profile'}</Link><Link href="/goals" className="btn btn-plain">{ctx.league.is_demo ? 'Goal' : 'Your goal'}</Link></>} />;
 }

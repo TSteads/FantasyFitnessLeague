@@ -7,7 +7,7 @@ const DECIDED: Record<string, string> = { goal: 'Won on goal points', workouts: 
 
 export function Bracket({ cup, ties, people, me }: { cup: Cup; ties: CupTie[]; people: People; me: string }) {
   return (
-    <div className="-mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0">
+    <div className="relative -mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0">
       <div className="flex min-w-max gap-6 pb-2">
         {Array.from({ length: cup.rounds }, (_, i) => i + 1).map((round) => (
           <section key={round} className="flex w-60 flex-col">

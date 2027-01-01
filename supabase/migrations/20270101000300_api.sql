@@ -804,11 +804,14 @@ begin
 end $$;
 
 -- ───────────────────────────── Reading ─────────────────────────────
-create function public.sync_league(p_league uuid) returns void
+-- Returns the database time, so pages and rules always agree on what is late.
+create function public.sync_league(p_league uuid) returns timestamptz
 language plpgsql security definer set search_path = '' as $$
 begin
-  if not private.is_member(p_league) then return; end if;
-  perform private.process_season(id) from public.seasons where league_id = p_league and status = 'active';
+  if private.is_member(p_league) then
+    perform private.process_season(id) from public.seasons where league_id = p_league and status = 'active';
+  end if;
+  return private.clock();
 end $$;
 
 -- Both tables in one result, with last week's positions for the movement arrows and recent form.

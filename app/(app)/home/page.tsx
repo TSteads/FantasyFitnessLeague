@@ -77,7 +77,7 @@ export default async function Home() {
               : focus.status === 'scheduled' ? <><p className="text-mute">Opens in</p><Countdown to={focus.starts_at} now={nowMs} className="mt-2.5 text-[40px]" /></> : <><p className="text-mute">Gameweek {focus.number}</p><p className="mt-2 font-display text-2xl font-semibold leading-tight">Results are being confirmed</p></>}
             <p className="mt-3">{checkin ? <><strong>{pts(checkin.provisional.total)} points</strong>, {checkin.status === 'approved' ? 'approved' : 'provisional'}</> : focus.status === 'open' ? 'Not submitted yet' : ''}</p>
             {ctx.inSeason && focus.status !== 'scheduled' && <Link href="/check-in" className={`btn mt-4 w-full ${checkin || focus.status !== 'open' ? 'btn-plain' : 'btn-primary'}`}>{checkin || focus.status !== 'open' ? 'View check-in' : 'Check in now'}</Link>}
-            {rivalRow && <div className="mt-5 border-t border-line pt-4 lg:mt-auto"><p className="text-sm text-mute">{people[rival!]?.display_name} is {ordinal(rivalRow.h2h_position)} head-to-head</p><div className="mt-2"><ResultForm form={rivalRow.result_form} /></div></div>}
+            {rivalRow && <div className="mt-5 lg:mt-auto lg:pt-5"><div className="border-t border-line pt-4"><p className="text-sm text-mute">{people[rival!]?.display_name} is {ordinal(rivalRow.h2h_position)} head-to-head</p><div className="mt-2"><ResultForm form={rivalRow.result_form} /></div></div></div>}
           </div>
         </section>
       )}

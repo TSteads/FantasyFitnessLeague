@@ -27,7 +27,7 @@ export default async function Landing({ searchParams }: { searchParams: Promise<
           <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-3 px-5 py-8 sm:px-8">
             {[['a7', 'You'], null, ['k2', 'Them']].map((p, i) => p ? (
               <div key={i} className={`flex flex-col items-center gap-3 ${i ? 'order-3' : 'order-1'}`}><span className="size-20 overflow-hidden rounded-2xl sm:size-24"><Shirt seed={p[0]} label={p[1]} /></span><span className="font-semibold">{p[1]}</span></div>
-            ) : <p key={i} className="num order-2 text-6xl sm:text-7xl">17<span className="mx-2 text-mute">–</span>13</p>)}
+            ) : <p key={i} className="num order-2 whitespace-nowrap text-5xl sm:text-7xl">17<span className="mx-1.5 sm:mx-2 text-mute">–</span>13</p>)}
           </div>
           <figcaption className="border-t border-line bg-panel px-5 py-5 text-soft sm:px-8">
             <span className="block font-semibold text-ink">Every gameweek is worth 20 points</span>

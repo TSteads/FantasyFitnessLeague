@@ -17,7 +17,7 @@ function Side({ id, people, big, outcome }: { id: string; people: People; big?: 
   return (
     <Link href={`/players/${id}`} className={`group relative flex min-w-0 flex-col items-center gap-2 text-center ${big ? 'sm:gap-3' : ''}`}>
       <Avatar person={people[id]} size={big ? 'xl' : 'md'} />
-      <span className={`w-full truncate font-semibold group-hover:underline ${big ? 'text-lg' : ''}`}>{people[id]?.display_name ?? 'Former player'}</span>
+      <span className={`w-full font-semibold group-hover:underline ${big ? 'line-clamp-2 leading-tight sm:text-lg' : 'truncate'}`}>{people[id]?.display_name ?? 'Former player'}</span>
       {outcome && <span className={`-mt-1 text-sm font-medium ${TONE[outcome]}`}>{outcome}</span>}
     </Link>
   );

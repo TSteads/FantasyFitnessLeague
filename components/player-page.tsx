@@ -26,7 +26,7 @@ export async function PlayerPage({ person, own, actions }: { person: Profile; ow
   const row = table.find((r) => r.user_id === person.id);
   const entry = ctx.players.find((p) => p.user_id === person.id);
   const weekly = ctx.gameweeks.filter((g) => g.status === 'confirmed').map((g) => ({ g, s: scores.find((s) => s.gameweek_id === g.id && s.user_id === person.id), f: fixtures.find((f) => f.gameweek_id === g.id && [f.home_id, f.away_id].includes(person.id)) })).filter((x) => x.s).reverse();
-  const trophies = all.filter((a) => a.tier === 'trophy');
+  const trophies = ['season_champion', 'h2h_champion', 'cup_winner'].flatMap((code) => all.filter((a) => a.code === code));
   const weeklyAwards = Object.entries(Object.groupBy(awards.filter((a) => a.scope !== 'season'), (a) => a.kind));
   const member = ctx.members.find((m) => m.user_id === person.id);
   return (
@@ -60,7 +60,7 @@ export async function PlayerPage({ person, own, actions }: { person: Profile; ow
       {running && entry && <section className="mb-8"><h2 className="mb-4 text-3xl">Training and body</h2><ProgressCharts progress={progress} own={own} /></section>}
       {progress.photos && progress.photos.length > 0 && <section className="mb-8"><h2 className="mb-4 text-3xl">Progress photos</h2><PhotoGrid photos={progress.photos} own={own && !league.is_demo} timezone={league.timezone} /></section>}
       <Card title="Previous seasons" flush>{past.length ? (
-        <div className="overflow-x-auto"><table className="w-full text-left"><thead><tr className="text-sm text-mute">{['Season', 'Overall', 'Points', 'H2H', 'W–D–L'].map((h, i) => <th key={h} className={`px-4 py-2 font-medium sm:px-5 ${i ? 'text-right' : ''}`}>{h}</th>)}</tr></thead>
+        <div className="relative overflow-x-auto"><table className="w-full text-left"><thead><tr className="text-sm text-mute">{['Season', 'Overall', 'Points', 'H2H', 'W–D–L'].map((h, i) => <th key={h} className={`px-4 py-2 font-medium sm:px-5 ${i ? 'text-right' : ''}`}>{h}</th>)}</tr></thead>
           <tbody>{seasons.filter((s) => past.some((p) => p.season_id === s.id)).map((s) => { const p = past.find((x) => x.season_id === s.id)!; return <tr key={s.id} className="border-t border-line"><td className="px-4 py-3 sm:px-5"><Link href={`/seasons/${s.id}`} className="font-medium hover:underline">{s.name}</Link></td><td className="num px-4 text-right text-lg sm:px-5">{ordinal(p.overall_position)}</td><td className="num px-4 text-right text-lg sm:px-5">{pts(p.fitness_points)}</td><td className="num px-4 text-right text-lg sm:px-5">{ordinal(p.h2h_position)}</td><td className="num whitespace-nowrap px-4 text-right text-lg sm:px-5">{p.won}–{p.drawn}–{p.lost}</td></tr>; })}</tbody></table></div>
       ) : <div className="px-5"><Empty title="No finished seasons yet" /></div>}</Card>
     </>
