@@ -9,10 +9,10 @@ import { StandingsTable } from '@/components/standings';
 import { Badge } from '@/components/trophy';
 import { Bar, Breakdown, Card, CategoryTag, Empty, Figure, More, Movement, PageHead, ResultForm, ResultMark } from '@/components/ui';
 import { loadDemo } from '@/lib/actions/league';
-import { getAchievements, getBadges, getCheckins, getFixtures, getLeague, getProgress, getScores, getScoring, getStandings, getViewer, rows } from '@/lib/data';
+import { getAchievements, getBadges, getCheckins, getFixtures, getLeague, getProgress, getScoring, getStandings, getViewer, getWaiting, one, rows } from '@/lib/data';
 import { dateTime, ordinal, plural, pts, signed } from '@/lib/format';
 import { createClient } from '@/lib/supabase/server';
-import type { Activity } from '@/lib/types';
+import type { Activity, Score } from '@/lib/types';
 
 export const metadata: Metadata = { title: 'Home' };
 
@@ -31,9 +31,15 @@ export default async function Home() {
         <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-mute">{season ? <>{season.name}{season.status === 'active' && `, gameweek ${(openWeek ?? ctx.waitingWeeks.at(-1) ?? ctx.nextWeek ?? lastWeek)?.number} of ${season.weeks}`}{season.status === 'completed' && ', final'}</> : league.name}{ctx.inSeason && <CategoryTag category={ctx.inSeason.category} />}</p></div>
     </header>
   );
+  const waiting = ctx.isAdmin && !league.is_demo ? await getWaiting() : null;
+  const todo = waiting && ([[waiting.checkins, 'check-in', 'to review', '/admin'], [waiting.members, 'request', 'to join', '/admin/members'], [waiting.goals, 'goal change', 'to decide', '/admin/members']] as const).filter(([n]) => n > 0);
+  const tasks = todo && todo.length > 0 && (
+    <div className="mb-5 flex flex-wrap items-center gap-x-5 gap-y-3 rounded-card border border-lime/35 bg-lime/5 px-4 py-3 sm:px-5"><p className="font-semibold">Waiting for you</p>
+      <div className="flex flex-wrap gap-2 sm:ml-auto">{todo.map(([n, what, then, href]) => <Link key={what} href={href} className="btn btn-plain btn-sm">{plural(n, what)} {then}</Link>)}</div></div>
+  );
   if (!season || season.status === 'setup') {
     const entered = Boolean(ctx.inSeason);
-    return <>{head}<div className="grid items-start gap-5 lg:grid-cols-[1.5fr_1fr]">
+    return <>{head}{tasks}<div className="grid items-start gap-5 lg:grid-cols-[1.5fr_1fr]">
       <Card>{!season ? <Empty title={ctx.isAdmin ? 'Create your first season' : 'Waiting for the first season'} action={ctx.isAdmin && <div className="flex flex-wrap gap-2"><Link href="/admin/season" className="btn btn-primary">Create a season</Link><Link href="/admin/members" className="btn btn-plain">Invite friends</Link></div>}>{ctx.isAdmin ? 'Pick a start date and a weekly deadline. Players then set their goals, and you start when everyone is ready.' : 'Your administrator is setting things up. You will get a notification when goals open.'}</Empty>
         : <><h2 className="text-3xl">{entered ? 'You are in' : `${season.name} is open`}</h2><p className="mt-2 text-soft">{entered ? 'Your goal is set. You can change it until the season starts.' : 'Set your goal to enter. It takes about two minutes.'}</p>
           <p className="mt-5 text-mute">Starts {dateTime(ctx.gameweeks[0].starts_at, league.timezone)}. {plural(ctx.players.length, 'player')} entered so far.</p>
@@ -41,8 +47,8 @@ export default async function Home() {
       {feed}</div></>;
   }
 
-  const [table, fixtures, scores, mine, badges, all, progress] = await Promise.all([
-    getStandings(season.id), getFixtures(season.id), getScores(season.id), getCheckins(subjectId, season.id), getBadges(subjectId), getAchievements(), getProgress(subjectId, season.id),
+  const [table, fixtures, last, mine, badges, all, progress] = await Promise.all([
+    getStandings(season.id), getFixtures(season.id), lastWeek && one<Score>(db.from('scores').select('*').eq('gameweek_id', lastWeek.id).eq('user_id', subjectId).maybeSingle()), getCheckins(subjectId, season.id), getBadges(subjectId), getAchievements(), getProgress(subjectId, season.id),
   ]);
   const scoring = await getScoring((lastWeek ?? ctx.gameweeks[0]).scoring_config_id);
   const row = table.find((r) => r.user_id === subjectId);
@@ -52,7 +58,6 @@ export default async function Home() {
   const rival = next && (next.home_id === subjectId ? next.away_id : next.home_id);
   const rivalRow = table.find((r) => r.user_id === rival);
   const checkin = focus && mine.find((c) => c.gameweek_id === focus.id);
-  const last = lastWeek && scores.find((s) => s.gameweek_id === lastWeek.id && s.user_id === subjectId);
   const lastFixture = lastWeek && fixtures.find((f) => f.gameweek_id === lastWeek.id && isMine(f));
   const lastRival = lastFixture && (lastFixture.home_id === subjectId ? lastFixture.away_id : lastFixture.home_id);
   const r = lastFixture?.result;
@@ -69,6 +74,7 @@ export default async function Home() {
   return (
     <>
       {head}
+      {tasks}
       {focus && next && (
         <section className="mb-5 grid gap-5 lg:grid-cols-[1fr_290px]">
           <Match fixture={next} people={people} me={subjectId} big status={`Gameweek ${focus.number}`} />
@@ -87,7 +93,7 @@ export default async function Home() {
           <Figure label="League points" value={row.league_points} note={`${ordinal(row.h2h_position)} head-to-head`} /><Figure label="Recent results" value={`${row.won}–${row.drawn}–${row.lost}`} note={<ResultForm form={row.result_form} />} />
         </section>
       )}
-      <div className="grid items-start gap-5 lg:grid-cols-2">
+      <div className="grid items-start gap-5 lg:grid-cols-2 3xl:grid-cols-3">
         {last && lastWeek && (
           <Card title={`Gameweek ${lastWeek.number} result`} action={<More href="/fixtures">All results</More>}>
             <div className="mb-5 mt-1 flex items-center justify-between gap-3"><p className="num text-6xl">{pts(last.total)}<span className="text-2xl text-mute"> / {pts(scoring!.total)}</span></p>
@@ -95,7 +101,7 @@ export default async function Home() {
             {last.submitted ? <Breakdown points={{ goal: last.goal_points, workouts: last.workout_points, nutrition: last.nutrition_points, checkin: last.checkin_points }} max={{ goal: scoring!.goal_max, workouts: scoring!.workouts_max, nutrition: scoring!.nutrition_max, checkin: scoring!.checkin_max }} /> : <p className="text-mute">No check-in, so no points.</p>}
           </Card>
         )}
-        <Card title="Your progress" action={<More href="/stats">Statistics</More>}>
+        <Card title="Your progress" className={last ? '' : '3xl:col-span-2'} action={<More href="/stats">Statistics</More>}>
           {latest ? <div className="grid gap-5 pt-1">
             {progress.goal && <div><p className="text-soft">{progress.goal.objective}</p>{latest.goal_progress_pct != null && progress.goal.goal_type !== 'weight_range' && <><p className="mb-2 mt-3 flex justify-between"><span>{progress.goal.goal_type === 'habit' ? 'Latest week' : 'Season goal'}</span><span className="num text-lg">{pts(latest.goal_progress_pct)}%</span></p><Bar value={latest.goal_progress_pct} max={100} /></>}</div>}
             <div><p className="mb-2 flex justify-between"><span>Workouts completed</span><span className="num text-lg">{done} / {planned}</span></p><Bar value={done} max={planned} tone="bg-[#3987e5]" /></div>
@@ -103,8 +109,8 @@ export default async function Home() {
               {lifts.slice(0, 3).map((l) => <div key={l.name} className="flex justify-between gap-3"><dt className="text-mute">{l.name}</dt><dd>{pts(l.now)} kg{l.gain > 0 && <span className="text-up"> +{pts(l.gain)}</span>}</dd></div>)}</dl>}
           </div> : <Empty title="Nothing logged yet">Your goal progress and workouts show up after your first check-in.</Empty>}
         </Card>
-        <Card title="Table" action={<More href="/league">Full table</More>} flush><StandingsTable rows={table.slice(around, around + 5)} people={people} kind="overall" me={subjectId} max={scoring?.total ?? 20} compact /></Card>
-        <div className="grid gap-5">
+        <Card title="Table" className="3xl:col-span-2" action={<More href="/league">Full table</More>} flush><StandingsTable rows={table.slice(around, around + 5)} people={people} kind="overall" me={subjectId} max={scoring?.total ?? 20} compact /></Card>
+        <div className="grid gap-5 3xl:col-start-3 3xl:row-span-2 3xl:row-start-1">
           <Card title="Achievements" action={<More href="/profile">All badges</More>}>{recent.length ? <ul className="grid grid-cols-4 gap-2 pt-1">{recent.map((b) => { const a = all.find((x) => x.code === b.code)!; return <li key={b.code} className="flex flex-col items-center gap-2 text-center text-sm leading-tight text-soft"><Badge code={a.code} tier={a.tier} size="size-14" />{a.name}</li>; })}</ul> : <Empty title="No badges yet">Your first confirmed check-in earns one.</Empty>}</Card>
           {feed}
         </div>

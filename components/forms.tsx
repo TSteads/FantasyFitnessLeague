@@ -1,7 +1,8 @@
 'use client';
 
 import { Loader2, X } from 'lucide-react';
-import { createContext, type ReactNode, useActionState, useCallback, useContext, useEffect, useRef, useState } from 'react';
+import { createContext, type ReactNode, startTransition, useActionState, useCallback, useContext, useEffect, useId, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { useFormStatus } from 'react-dom';
 import type { ActionState } from '@/lib/actions/run';
 
@@ -24,7 +25,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       {children}
       <div role="status" aria-live="polite" className="pointer-events-none fixed inset-x-4 bottom-24 z-50 flex flex-col items-center gap-2 md:bottom-6 md:left-auto md:right-6 md:items-end">
         {toasts.map((t) => (
-          <div key={t.id} className={`pointer-events-auto flex w-full max-w-sm animate-rise items-start gap-3 rounded-xl border bg-raised py-3 pl-4 pr-2 shadow-lg shadow-black/40 ${t.error ? 'border-down/60' : 'border-lime/50'}`}>
+          <div key={t.id} className={`pointer-events-auto flex w-full max-w-sm animate-rise items-start gap-3 rounded-xl border bg-raised py-3 pl-4 pr-2 shadow-lift ${t.error ? 'border-down/60' : 'border-lime/50'}`}>
             <p className="flex-1 py-1">{t.text}</p>
             <button type="button" onClick={() => drop(t.id)} className="grid size-8 place-items-center rounded-md text-mute hover:text-ink" aria-label="Dismiss"><X className="size-4" /></button>
           </div>
@@ -45,18 +46,28 @@ export function Submit({ children, className = 'btn-primary', disabled, pending 
 }
 
 // A form wired to a server action. The result shows beside the button and as a notification.
-export function ActionForm({ action, children, className, hidden, quiet, onDone }: {
-  action: Action; children: ReactNode; className?: string; hidden?: Record<string, string>; quiet?: boolean; onDone?: () => void;
+// React empties a form once its action returns, even when it failed, so the form is sent by hand: a mistake never costs what was typed.
+export function ActionForm({ action, children, className, hidden, quiet, clear, onDone }: {
+  action: Action; children: ReactNode; className?: string; hidden?: Record<string, string>; quiet?: boolean; clear?: boolean; onDone?: () => void;
 }) {
-  const [state, run] = useActionState(action, {});
+  const [state, run, busy] = useActionState(action, {});
+  const form = useRef<HTMLFormElement>(null);
+  const sending = useRef(false);
+  useEffect(() => { if (!busy) sending.current = false; }, [busy, state]);
   const toast = useToast();
   const done = useRef(onDone);
   useEffect(() => { done.current = onDone; });
   useEffect(() => {
-    if (state.ok) { if (!quiet) toast(state.ok); done.current?.(); }
-  }, [state, quiet, toast]);
+    if (state.ok) { if (!quiet) toast(state.ok); if (clear) form.current?.reset(); done.current?.(); }
+  }, [state, quiet, clear, toast]);
   return (
-    <form action={run} className={className}>
+    <form ref={form} action={run} className={className} onSubmit={(e) => {
+      e.preventDefault();
+      if (sending.current) return; // a double click arrives before the button has had time to switch off
+      sending.current = true;
+      const data = new FormData(e.currentTarget, (e.nativeEvent as SubmitEvent).submitter);
+      startTransition(() => run(data));
+    }}>
       {hidden && Object.entries(hidden).map(([k, v]) => <input key={k} type="hidden" name={k} value={v} />)}
       {children}
       {state.error && <FormError>{state.error}</FormError>}
@@ -66,18 +77,19 @@ export function ActionForm({ action, children, className, hidden, quiet, onDone 
 }
 export const FormError = ({ children }: { children: ReactNode }) => <p role="alert" className="w-full basis-full rounded-lg border border-down/40 bg-down/10 px-3 py-2.5">{children}</p>;
 
-// Opens a dialog that says what will happen before anything does.
+// Opens a dialog that says what will happen before anything does. Its form is renewed first, so that keyboard focus lands inside and stays.
 export function ConfirmButton({ action, hidden, title, body, confirm, label, className = 'btn-plain', danger, children, ariaLabel }: {
   action: Action; hidden?: Record<string, string>; title: string; body?: ReactNode; confirm: string; label: ReactNode; className?: string; danger?: boolean; children?: ReactNode; ariaLabel?: string;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [round, setRound] = useState(0);
+  const title_id = useId();
   return (
     <>
-      <button type="button" className={`btn ${className}`} aria-label={ariaLabel} onClick={() => { setRound((r) => r + 1); dialog.current?.showModal(); }}>{label}</button>
-      <dialog ref={dialog} className="card w-[calc(100%-2rem)] max-w-md whitespace-normal p-0 text-left text-ink" onClick={(e) => e.target === dialog.current && dialog.current.close()}>
+      <button type="button" className={`btn ${className}`} aria-label={ariaLabel} onClick={() => { flushSync(() => setRound((r) => r + 1)); dialog.current?.showModal(); }}>{label}</button>
+      <dialog ref={dialog} className="dialog" aria-labelledby={title_id} onClick={(e) => e.target === dialog.current && dialog.current.close()}>
         <div className="p-5 sm:p-6">
-          <h2 className="text-2xl">{title}</h2>
+          <h2 id={title_id} className="text-2xl">{title}</h2>
           {body && <div className="mt-2 text-soft">{body}</div>}
           <ActionForm key={round} action={action} hidden={hidden} className="mt-5 grid gap-4" onDone={() => dialog.current?.close()}>
             {children}

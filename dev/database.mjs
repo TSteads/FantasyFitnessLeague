@@ -26,19 +26,22 @@ const SUPABASE_SHIM = `
     $$ select (string_to_array(name, '/'))[1 : array_length(string_to_array(name, '/'), 1) - 1] $$;
 `;
 
+// Applies the stand-in schema and every migration. `exec` runs a whole SQL file on any PostgreSQL.
+export async function applyMigrations(exec) {
+  await exec(SUPABASE_SHIM);
+  for (const file of (await readdir(MIGRATIONS)).sort()) {
+    try {
+      await exec(await readFile(join(MIGRATIONS, file), 'utf8'));
+    } catch (error) {
+      throw new Error(`${file}: ${error.message}${error.position ? ` (at character ${error.position})` : ''}${error.where ? `\n${error.where}` : ''}`);
+    }
+  }
+}
+
 export async function createDatabase(dataDir) {
   const db = new PGlite(dataDir);
   const { rows } = await db.query(`select to_regclass('auth.users') is not null as ready`);
-  if (!rows[0].ready) {
-    await db.exec(SUPABASE_SHIM);
-    for (const file of (await readdir(MIGRATIONS)).sort()) {
-      try {
-        await db.exec(await readFile(join(MIGRATIONS, file), 'utf8'));
-      } catch (error) {
-        throw new Error(`${file}: ${error.message}${error.position ? ` (at character ${error.position})` : ''}${error.where ? `\n${error.where}` : ''}`);
-      }
-    }
-  }
+  if (!rows[0].ready) await applyMigrations((sql) => db.exec(sql));
   return db;
 }
 

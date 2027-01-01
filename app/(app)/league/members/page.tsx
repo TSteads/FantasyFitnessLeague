@@ -14,7 +14,7 @@ export default async function LeagueMembers() {
         const p = people[m.user_id];
         const entry = players.find((x) => x.user_id === m.user_id);
         return (
-          <li key={m.id}><Link href={`/players/${m.user_id}`} className="card flex h-full items-center gap-4 p-4 transition-colors hover:border-edge"><Avatar person={p} size="lg" />
+          <li key={m.id}><Link href={`/players/${m.user_id}`} className="card flex h-full items-center gap-4 p-4 card-link"><Avatar person={p} size="lg" />
             <span className="min-w-0"><span className="block truncate font-display text-2xl font-semibold">{p?.display_name}</span><span className="block truncate text-sm text-mute">@{p?.username}{m.role !== 'member' && `, ${m.role === 'owner' ? 'owner' : 'administrator'}`}</span>{entry && <span className="mt-1.5 block"><CategoryTag category={entry.category} /></span>}</span></Link></li>
         );
       })}

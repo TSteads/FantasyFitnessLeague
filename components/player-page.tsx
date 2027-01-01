@@ -45,12 +45,12 @@ export async function PlayerPage({ person, own, actions }: { person: Profile; ow
       </section>
       <section className="mb-5 grid gap-5 sm:grid-cols-3">{trophies.map((t) => {
         const won = here.filter((b) => b.code === t.code);
-        return <div key={t.code} className={`card flex items-center gap-4 p-4 ${won.length ? '' : 'opacity-70'}`}><Badge code={t.code} tier="trophy" earned={won.length > 0} size="size-14" /><div className="min-w-0"><p className="num text-3xl">{won.length}</p><p className="mt-1 text-sm leading-tight text-mute">{t.name}{won.length > 0 && <span className="block text-soft">{won.map((w) => seasons.find((s) => s.id === w.season_id)?.name).join(', ')}</span>}</p></div></div>;
+        return <div key={t.code} className={`card flex items-center gap-4 p-4 ${won.length ? '' : 'bg-panel!'}`}><Badge code={t.code} tier="trophy" earned={won.length > 0} size="size-14" /><div className="min-w-0"><p className="num text-3xl">{won.length}</p><p className="mt-1 text-sm leading-tight text-mute">{t.name}{won.length > 0 && <span className="block text-soft">{won.map((w) => seasons.find((s) => s.id === w.season_id)?.name).join(', ')}</span>}</p></div></div>;
       })}</section>
       <div className="mb-8 grid items-start gap-5 lg:grid-cols-[1.4fr_1fr]">
         <Card title="Achievements">{here.length || own ? <div className="pt-3"><BadgeGrid all={all.filter((a) => a.tier !== 'trophy')} earned={here} showLocked={own} /></div> : <Empty title="No badges yet" />}</Card>
         <div className="grid gap-5">
-          <Card title="Gameweek by gameweek" flush>{weekly.length ? <ol className="max-h-80 overflow-y-auto">{weekly.map(({ g, s, f }) => {
+          <Card title="Gameweek by gameweek" flush>{weekly.length ? <ol tabIndex={0} aria-label="Scores, newest first" className="max-h-80 overflow-y-auto">{weekly.map(({ g, s, f }) => {
             const rival = f && (f.home_id === person.id ? f.away_id : f.home_id);
             return <li key={g.id} className="flex items-center gap-3 border-t border-line px-4 py-2.5 sm:px-5"><span className="num w-7 text-lg text-mute">{g.number}</span><span className="min-w-0 flex-1 truncate">{rival ? `v ${ctx.people[rival]?.display_name}` : 'Bye week'}</span>{s!.is_perfect && <span className="text-sm text-lime">Perfect</span>}<span className="num text-xl">{pts(s!.total)}</span></li>;
           })}</ol> : <div className="px-5"><Empty title="No results this season yet" /></div>}</Card>

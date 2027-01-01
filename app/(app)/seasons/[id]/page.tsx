@@ -1,3 +1,4 @@
+import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { Bracket } from '@/components/bracket';
@@ -10,6 +11,11 @@ import { createClient } from '@/lib/supabase/server';
 import type { Award, Cup, CupTie, FinalStanding } from '@/lib/types';
 
 const ORDER = ['season_champion', 'h2h_champion', 'cup_winner', 'most_improved', 'consistency_champion', 'comeback'];
+
+export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
+  const { id } = await params;
+  return { title: (await getLeague()).seasons.find((s) => s.id === id)?.name ?? 'Season' };
+}
 
 export default async function SeasonPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;

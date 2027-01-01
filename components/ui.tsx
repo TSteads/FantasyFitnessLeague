@@ -3,6 +3,7 @@ import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { categoryName, pts } from '@/lib/format';
 import type { Category } from '@/lib/types';
+import { LinkPending } from './link-pending';
 import { ScrollStrip } from './scroll-strip';
 
 export function PageHead({ title, sub, children }: { title: ReactNode; sub?: ReactNode; children?: ReactNode }) {
@@ -31,7 +32,7 @@ export function Card({ title, action, children, className = '', flush }: { title
   );
 }
 export const More = ({ href, children }: { href: string; children: ReactNode }) => (
-  <Link href={href} className="-mr-2 rounded-md px-2 py-1.5 text-sm font-medium text-soft hover:bg-raised hover:text-ink">{children}</Link>
+  <Link href={href} className="-mr-2 rounded-md px-2 py-1.5 text-sm font-medium text-soft hover:bg-raised hover:text-ink">{children}<LinkPending /></Link>
 );
 
 export function Empty({ title, children, action }: { title: string; children?: ReactNode; action?: ReactNode }) {
@@ -60,7 +61,7 @@ const CATEGORY_MARK: Record<Category, ReactNode> = {
   cutting: <path d="M3 4h10L8 12Z" />, bulking: <path d="M3 12h10L8 4Z" />, maintenance: <path d="M2.5 6.5h11v3h-11z" />,
 };
 export const CategoryTag = ({ category }: { category: Category }) => (
-  <span className="inline-flex items-center gap-1.5 text-sm text-mute" title={categoryName[category]}>
+  <span className="inline-flex items-center gap-1.5 whitespace-nowrap text-sm text-mute" title={categoryName[category]}>
     <svg viewBox="0 0 16 16" className="size-3 shrink-0 fill-soft" aria-hidden="true">{CATEGORY_MARK[category]}</svg>
     {categoryName[category]}
   </span>
@@ -104,7 +105,7 @@ export function PointsForm({ form, max }: { form: number[] | null; max: number }
 export function Bar({ value, max, tone = 'bg-lime' }: { value: number; max: number; tone?: string }) {
   return (
     <span className="block h-2 overflow-hidden rounded-full bg-raised">
-      <span className={`block h-full rounded-full ${tone}`} style={{ width: `${max > 0 ? Math.min((value / max) * 100, 100) : 0}%` }} />
+      <span className={`block h-full origin-left animate-grow rounded-full transition-[width] duration-700 ease-out-soft ${tone}`} style={{ width: `${max > 0 ? Math.min((value / max) * 100, 100) : 0}%` }} />
     </span>
   );
 }
@@ -120,7 +121,7 @@ export function Breakdown({ points, max }: { points: Record<'goal' | 'workouts' 
           <span className="text-soft">{label}</span>
           <span className="num text-lg">{pts(points[key])}<span className="text-mute"> / {pts(max[key])}</span></span>
           <span className="col-span-2 block h-1.5 overflow-hidden rounded-full bg-raised">
-            <span className="block h-full rounded-full" style={{ width: `${(points[key] / max[key]) * 100}%`, background: colour }} />
+            <span className="block h-full origin-left animate-grow rounded-full transition-[width] duration-700 ease-out-soft" style={{ width: `${(points[key] / max[key]) * 100}%`, background: colour }} />
           </span>
         </li>
       ))}
@@ -134,7 +135,7 @@ export const Tabs = ({ items, current, label }: { items: { href: string; label: 
       {items.map((t) => (
         <li key={t.href}>
           <Link href={t.href} className="tab" aria-current={t.href === current ? 'page' : undefined}>
-            {t.label}{t.count ? <span className="ml-2 grid h-5 min-w-5 place-items-center rounded-full bg-lime px-1.5 text-xs font-bold text-bg">{t.count}</span> : null}
+            {t.label}{t.count ? <span className="ml-2 grid h-5 min-w-5 place-items-center rounded-full bg-lime px-1.5 text-xs font-bold text-bg">{t.count}</span> : null}<LinkPending />
           </Link>
         </li>
       ))}
@@ -143,5 +144,5 @@ export const Tabs = ({ items, current, label }: { items: { href: string; label: 
 );
 
 export function Notice({ tone = 'info', children }: { tone?: 'info' | 'warn'; children: ReactNode }) {
-  return <div className={`mb-5 rounded-xl border px-4 py-3 ${tone === 'warn' ? 'border-warn/40 bg-warn/8' : 'border-line bg-raised/60'}`}>{children}</div>;
+  return <div className={`mb-5 rounded-xl border px-4 py-3 ${tone === 'warn' ? 'border-warn/40 bg-warn/8' : 'border-line bg-raised/60'}`} role="status">{children}</div>;
 }

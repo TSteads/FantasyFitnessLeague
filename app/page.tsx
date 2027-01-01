@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { Shirt } from '@/components/kit';
+import { Pitch } from '@/components/match';
 import { Logo } from '@/components/trophy';
 
 // Signed-in visitors are sent to /home by the proxy.
@@ -23,12 +24,12 @@ export default async function Landing({ searchParams }: { searchParams: Promise<
             <Link href="/login" className="btn btn-plain">I have an account</Link>
           </div>
         </div>
-        <figure className="card overflow-hidden" aria-label="How a fixture is scored">
-          <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-3 px-5 py-8 sm:px-8">
+        <figure className="card overflow-hidden shadow-lift lg:rotate-1" aria-label="How a fixture is scored">
+          <div className="relative"><Pitch home="a7" away="k2" /><div className="relative grid grid-cols-[1fr_auto_1fr] items-center gap-3 px-5 py-10 sm:px-8 sm:py-14">
             {[['a7', 'You'], null, ['k2', 'Them']].map((p, i) => p ? (
               <div key={i} className={`flex flex-col items-center gap-3 ${i ? 'order-3' : 'order-1'}`}><span className="size-20 overflow-hidden rounded-2xl sm:size-24"><Shirt seed={p[0]} label={p[1]} /></span><span className="font-semibold">{p[1]}</span></div>
             ) : <p key={i} className="num order-2 whitespace-nowrap text-5xl sm:text-7xl">17<span className="mx-1.5 sm:mx-2 text-mute">–</span>13</p>)}
-          </div>
+          </div></div>
           <figcaption className="border-t border-line bg-panel px-5 py-5 text-soft sm:px-8">
             <span className="block font-semibold text-ink">Every gameweek is worth 20 points</span>
             10 for your personal goal, 4 for workouts, 4 for nutrition and 2 for checking in on time. Outscore your opponent and take 3 league points.

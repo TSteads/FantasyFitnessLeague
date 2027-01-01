@@ -40,7 +40,7 @@ export function PointsChart({ data, max }: { data: WeekPoints[]; max: number }) 
   const total = (d: WeekPoints) => d.goal + d.workouts + d.nutrition + d.checkin;
   return (
     <Frame height={250} legend={STACK.map(([, name, color]) => ({ name, color }))} head={['Gameweek', ...STACK.map((s) => s[1]), 'Total', 'League average']} rows={data.map((d) => [d.gw, ...STACK.map(([k]) => pts(d[k])), pts(total(d)), pts(d.average)])}>
-      <BarChart data={data} margin={{ left: -24, right: 4, top: 4 }}>
+      <BarChart accessibilityLayer={false} data={data} margin={{ left: -24, right: 4, top: 4 }}>
         <CartesianGrid vertical={false} stroke={GRID} /><XAxis dataKey="gw" {...axis} /><YAxis {...axis} domain={[0, max]} tickCount={5} />
         <Tooltip cursor={{ fill: '#ffffff0a' }} content={(p) => <Tip {...p} total />} />
         {STACK.map(([k, name, color], i) => <Bar key={k} dataKey={k} name={name} stackId="a" fill={color} stroke={SURFACE} strokeWidth={2} maxBarSize={28} radius={i === 3 ? [4, 4, 0, 0] : 0} isAnimationActive={false} />)}
@@ -58,7 +58,7 @@ export function RaceChart({ data, players, me }: { data: Record<string, number>[
   return (
     <Frame height={280} legend={[...(mine ? [{ name: mine.name, color: LIME }] : []), ...(leader && leader.id !== me ? [{ name: `${leader.name}, leading`, color: SOFT }] : []), { name: 'Everyone else', color: '#5d6861' }]}
       head={['Gameweek', ...players.map((p) => p.name)]} rows={data.map((d) => [d.gw, ...players.map((p) => pts(d[p.id]))])}>
-      <LineChart data={data} margin={{ left: -18, right: 12, top: 8 }}>
+      <LineChart accessibilityLayer={false} data={data} margin={{ left: -18, right: 12, top: 8 }}>
         <CartesianGrid vertical={false} stroke={GRID} /><XAxis dataKey="gw" {...axis} /><YAxis {...axis} />
         <Tooltip cursor={{ stroke: MUTE }} content={(p) => <Tip {...p} payload={[...((p.payload ?? []) as unknown as Entry[])].sort((a, b) => Number(b.value) - Number(a.value))} />} />
         {order.map((p) => <Line key={p.id} dataKey={p.id} name={p.name} stroke={colour(p.id)} strokeWidth={p.id === me ? 3 : 2} dot={false} activeDot={{ r: 4, stroke: SURFACE, strokeWidth: 2 }} isAnimationActive={false} strokeLinecap="round" />)}
@@ -79,7 +79,7 @@ export function TrendChart({ data, unit, label, target, range, height = 210 }: {
   const ticks = Array.from({ length: to - from + 1 }, (_, i) => Number(((from + i) * step).toFixed(4)));
   return (
     <Frame height={height} head={['Gameweek', label]} rows={data.map((d) => [d.x, `${pts(d.y)}${unit}`])}>
-      <LineChart data={data} margin={{ left: -12, right: 12, top: 12 }}>
+      <LineChart accessibilityLayer={false} data={data} margin={{ left: -12, right: 12, top: 12 }}>
         <CartesianGrid vertical={false} stroke={GRID} /><XAxis dataKey="x" {...axis} minTickGap={16} /><YAxis {...axis} domain={[ticks[0], ticks.at(-1)!]} ticks={ticks} />
         {range && <ReferenceArea y1={range[0]} y2={range[1]} fill={LIME} fillOpacity={0.08} ifOverflow="extendDomain" />}
         {target != null && <ReferenceLine y={target} stroke={SOFT} strokeWidth={1.5} strokeDasharray="6 4" label={{ value: `Target ${pts(target)}${unit}`, fill: SOFT, fontSize: 12, position: 'insideBottomLeft' }} />}
@@ -93,7 +93,7 @@ export function TrendChart({ data, unit, label, target, range, height = 210 }: {
 export function WorkoutChart({ data }: { data: { gw: number; done: number; planned: number }[] }) {
   return (
     <Frame height={200} head={['Gameweek', 'Done', 'Planned']} rows={data.map((d) => [d.gw, d.done, d.planned])} legend={[{ name: 'Done', color: '#3987e5' }, { name: 'Planned', color: '#454d48' }]}>
-      <BarChart data={data} margin={{ left: -24, right: 4, top: 4 }} barGap={2}>
+      <BarChart accessibilityLayer={false} data={data} margin={{ left: -24, right: 4, top: 4 }} barGap={2}>
         <CartesianGrid vertical={false} stroke={GRID} /><XAxis dataKey="gw" {...axis} /><YAxis {...axis} allowDecimals={false} />
         <Tooltip cursor={{ fill: '#ffffff0a' }} content={(p) => <Tip {...p} />} />
         <Bar dataKey="done" name="Done" fill="#3987e5" maxBarSize={16} radius={[4, 4, 0, 0]} isAnimationActive={false} /><Bar dataKey="planned" name="Planned" fill="#454d48" maxBarSize={16} radius={[4, 4, 0, 0]} isAnimationActive={false} />

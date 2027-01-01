@@ -5,7 +5,7 @@ import { asUser } from '../dev/database.mjs';
 let w, owner, admin, member, rival, outsider, league, season, checkin;
 beforeAll(async () => {
   w = await World.create();
-  [owner, admin, member, rival, outsider] = [await w.user('owner'), await w.user('admin'), await w.user('member'), await w.user('rival'), await w.user('outsider')];
+  [owner, admin, member, rival, outsider] = [await w.user('owner'), await w.user('deputy'), await w.user('member'), await w.user('rival'), await w.user('outsider')];
   league = await w.league(owner, [admin, member, rival]);
   const [m] = await w.as(owner, 'select id from public.league_members where user_id = $1', [admin]);
   await w.call(owner, 'set_member_role', m.id, 'admin');
@@ -27,9 +27,9 @@ test('every table has row level security and no client can write directly', asyn
     }
   }
 });
-test('anonymous visitors can call nothing and read nothing', async () => {
-  const [f] = await w.raw(`select count(*)::int n from pg_proc p where p.pronamespace in ('public'::regnamespace, 'private'::regnamespace) and has_function_privilege('anon', p.oid, 'execute')`);
-  expect(f.n).toBe(0);
+test('anonymous visitors can only ask whether a username is free', async () => {
+  const [f] = await w.raw(`select array_agg(p.proname::text) names from pg_proc p where p.pronamespace in ('public'::regnamespace, 'private'::regnamespace) and has_function_privilege('anon', p.oid, 'execute')`);
+  expect(f.names).toEqual(['username_status']);
   await expect(asUser(w.db, null, (tx) => tx.query('select * from public.profiles'), { role: 'anon' })).rejects.toThrow(/permission denied/);
 });
 test('the engine cannot be called directly', async () => {
@@ -122,7 +122,7 @@ describe('roles', () => {
 
 describe('joining', () => {
   test('approval, rejection, removal and revoked codes', async () => {
-    const [o, x, y] = [await w.user('o1'), await w.user('x1'), await w.user('y1')];
+    const [o, x, y] = [await w.user('own1'), await w.user('ask1'), await w.user('ask2')];
     const l = await w.league(o, [], { approval: true });
     expect(await w.call(x, 'preview_invitation', l.code.toLowerCase())).toMatchObject({ name: 'Test League', members: 1, requires_approval: true });
     expect(await w.call(x, 'join_league', l.code)).toMatchObject({ status: 'pending' });

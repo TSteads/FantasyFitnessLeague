@@ -6,6 +6,7 @@ import { useEffect, useMemo, useRef, useState, useTransition } from 'react';
 import { addPhoto, submitCheckin } from '@/lib/actions/player';
 import { shrink } from '@/lib/image';
 import { createClient } from '@/lib/supabase/browser';
+import { useDraft } from '@/lib/use-draft';
 import type { Checkin, CheckinPrivate, Goal, Level, StrengthLog } from '@/lib/types';
 import { Field, FormError, Submit, useToast } from './forms';
 
@@ -31,6 +32,8 @@ export function CheckinForm({ gameweek, userId, goal, previous, body, lifts: sav
   const [notes, setNotes] = useState(body?.notes ?? '');
   const [photos, setPhotos] = useState<File[]>([]);
   const [error, setError] = useState('');
+  const [resumed, setResumed] = useState(false);
+  const [settled, setSettled] = useState(true);
   const [pending, start] = useTransition();
   const top = useRef<HTMLDivElement>(null);
   const toast = useToast();
@@ -38,17 +41,29 @@ export function CheckinForm({ gameweek, userId, goal, previous, body, lifts: sav
   const previews = useMemo(() => photos.map((p) => URL.createObjectURL(p)), [photos]);
   useEffect(() => () => previews.forEach((p) => URL.revokeObjectURL(p)), [previews]);
 
+  const saved = { step, workouts, nutrition, weight, metric, habit, lifts, measures, notes };
+  const clearDraft = useDraft(`checkin:${userId}:${gameweek.id}:${previous?.version ?? 0}`, saved, (d: typeof saved) => {
+    setStep(d.step); setWorkouts(d.workouts); setNutrition(d.nutrition); setWeight(d.weight); setMetric(d.metric); setHabit(d.habit); setLifts(d.lifts); setMeasures(d.measures); setNotes(d.notes); setResumed(true);
+  });
+  // The last step's button sits where "Continue" was. It wakes up a moment later, so a double tap cannot submit unread answers.
+  useEffect(() => {
+    if (settled) return;
+    const timer = setTimeout(() => setSettled(true), 450);
+    return () => clearTimeout(timer);
+  }, [settled]);
+
   const needsWeight = goal.goal_type === 'weight_change' || goal.goal_type === 'weight_range';
   const unit = goal.metric_unit ? ` (${goal.metric_unit})` : '';
   const measured = needsWeight ? weight : goal.goal_type === 'metric' ? metric : habit;
   const filledLifts = lifts.filter((l) => l.exercise.trim() && l.weight_kg && l.reps);
   const filledMeasures = MEASURES.filter(([k]) => measures[k]);
-  const go = (n: number) => { setError(''); setStep(n); top.current?.scrollIntoView({ block: 'nearest' }); top.current?.focus({ preventScroll: true }); };
+  const go = (n: number) => { if (n === 3) setSettled(false); setError(''); setStep(n); top.current?.scrollIntoView({ block: 'nearest' }); top.current?.focus({ preventScroll: true }); };
 
   const next = (e: React.FormEvent) => {
     e.preventDefault();
     if (step === 0 && !nutrition) return setError('Choose how your nutrition objective went.');
     if (step < 3) return go(step + 1);
+    if (!settled || pending) return;
     setError('');
     start(async () => {
       const r = await submitCheckin(gameweek.id, {
@@ -67,6 +82,7 @@ export function CheckinForm({ gameweek, userId, goal, previous, body, lifts: sav
           if (added.error) { await storage.remove([path]); throw new Error(added.error); }
         } catch (e) { toast((e as Error).message, true); }
       }
+      clearDraft();
       toast(previous ? 'Check-in updated' : 'Check-in submitted');
       router.push('/check-in');
       router.refresh();
@@ -81,6 +97,7 @@ export function CheckinForm({ gameweek, userId, goal, previous, body, lifts: sav
         <div className="mt-4 grid grid-cols-4 gap-1.5" aria-hidden>{STEPS.map((n, i) => <span key={n} className={`h-1 rounded-full ${i <= step ? 'bg-lime' : 'bg-edge'}`} />)}</div>
       </div>
       <div className="grid gap-6 px-4 py-6 sm:px-6">
+        {resumed && <p role="status" className="-mb-2 text-sm text-mute">Picked up where you left off. Nothing has been sent yet.</p>}
         {step === 0 && (
           <>
             <div>
@@ -180,7 +197,7 @@ export function CheckinForm({ gameweek, userId, goal, previous, body, lifts: sav
       </div>
       <div className="flex justify-between gap-3 border-t border-line px-4 py-4 sm:px-6">
         {step > 0 ? <button type="button" className="btn btn-quiet" onClick={() => go(step - 1)} disabled={pending}>Back</button> : <span />}
-        <Submit pending={pending}>{step < 3 ? 'Continue' : <><Check className="size-4" aria-hidden />{previous ? 'Save changes' : 'Submit check-in'}</>}</Submit>
+        <Submit pending={pending} disabled={!settled}>{step < 3 ? 'Continue' : <><Check className="size-4" aria-hidden />{previous ? 'Save changes' : 'Submit check-in'}</>}</Submit>
       </div>
     </form>
   );

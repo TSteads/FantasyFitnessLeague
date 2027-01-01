@@ -15,10 +15,14 @@ if (!memory) await mkdir(ROOT, { recursive: true });
 const FILES = memory ? null : join(ROOT, 'storage');
 const blobs = new Map();
 const secret = 'local-development-only';
-const db = await createDatabase(memory ? undefined : join(ROOT, 'postgres'));
-await db.exec(`create schema if not exists local;
+let db;
+async function prepare() {
+  db = await createDatabase(memory ? undefined : join(ROOT, 'postgres'));
+  await db.exec(`create schema if not exists local;
   create table if not exists local.refresh (token text primary key, user_id uuid, created_at timestamptz default now());
   create table if not exists local.links (token text primary key, user_id uuid, challenge text, redirect_to text);`);
+}
+await prepare();
 let now; // tests can move the clock through /local/now
 
 const b64 = (v) => Buffer.from(typeof v === 'string' ? v : JSON.stringify(v)).toString('base64url');
@@ -47,7 +51,9 @@ async function auth(path, url, body, claims) {
   if (path === 'signup') {
     if (await first('select 1 from auth.users where email = lower($1)', [body.email])) throw authFail(422, 'user_already_exists', 'User already registered');
     if ((body.password ?? '').length < 6) throw authFail(422, 'weak_password', 'Weak password');
-    return session(await first('insert into auth.users (email, encrypted_password, raw_user_meta_data) values (lower($1), $2, $3) returning *', [body.email, hash(body.password), JSON.stringify(body.data ?? {})]));
+    // Supabase hides what a database trigger says and reports every refusal this way.
+    const u = await first('insert into auth.users (email, encrypted_password, raw_user_meta_data) values (lower($1), $2, $3) returning *', [body.email, hash(body.password), JSON.stringify(body.data ?? {})]).catch(() => { throw authFail(500, 'unexpected_failure', 'Database error saving new user'); });
+    return session(u);
   }
   if (path === 'token') {
     const grant = url.searchParams.get('grant_type');
@@ -98,7 +104,8 @@ async function table(name, url, claims) {
   for (const [key, value] of url.searchParams) {
     if (key === 'select') columns = value === '*' ? '*' : value.split(',').map(ident).join(', ');
     else if (key === 'order') order = ` order by ${value.split(',').map((o) => { const [c, d] = o.split('.'); return `${ident(c)} ${d === 'desc' ? 'desc' : 'asc'}`; }).join(', ')}`;
-    else if (key === 'limit') limit = ` limit ${Number(value)}`;
+    else if (key === 'limit') limit += ` limit ${Number(value)}`;
+    else if (key === 'offset') limit += ` offset ${Number(value)}`;
     else {
       let [, not, op, v] = value.match(/^(not\.)?([a-z]+)\.(.*)$/s) ?? [];
       const n = not ? 'not ' : '';
@@ -166,6 +173,7 @@ createServer(async (req, res) => {
     else if ((m = url.pathname.match(/^\/rest\/v1\/(\w+)$/)) && req.method === 'GET') out = await table(m[1], url, claims);
     else if ((m = url.pathname.match(/^\/storage\/v1\/(.+)$/))) out = await storage(m[1], req, raw, claims);
     else if (url.pathname === '/local/now') { now = json().now ?? undefined; out = { now }; }
+    else if (url.pathname === '/local/reset' && memory) { now = undefined; blobs.clear(); await prepare(); out = {}; } // each test file starts from an empty database
     else if (url.pathname === '/local/last-link') out = { href: lastLink };
     else throw new Fail(404, { message: `${req.method} ${url.pathname} is not available locally` });
     if (out?.file) return res.writeHead(200, { 'Content-Type': out.type }).end(out.file);

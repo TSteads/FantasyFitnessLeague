@@ -13,6 +13,9 @@ function hash(text: string) {
   return h >>> 0;
 }
 
+// The main colour of a player's shirt, used to tint their side of a fixture.
+export const shirtColour = (id: string) => COLOURS[hash(id) % COLOURS.length][0];
+
 export function Shirt({ seed, label }: { seed: string; label: string }) {
   const h = hash(seed);
   const [main, trim] = COLOURS[h % COLOURS.length];
@@ -40,11 +43,11 @@ export function Shirt({ seed, label }: { seed: string; label: string }) {
   );
 }
 
-const SIZES = { xs: 'size-7 rounded-md', sm: 'size-9 rounded-lg', md: 'size-12 rounded-xl', lg: 'size-16 sm:size-20 rounded-2xl', xl: 'size-24 sm:size-28 rounded-3xl' };
+const SIZES = { xs: 'size-7 rounded-md', sm: 'size-9 rounded-lg', md: 'size-12 rounded-xl', lg: 'size-16 sm:size-20 rounded-2xl', xl: 'size-18 min-[380px]:size-24 sm:size-28 rounded-3xl' };
 
 export function Avatar({ person, size = 'sm' }: { person: Pick<Profile, 'id' | 'display_name' | 'avatar_path' | 'avatar_updated_at'> | undefined; size?: keyof typeof SIZES }) {
   return (
-    <span className={`inline-block shrink-0 overflow-hidden bg-raised ${SIZES[size]}`}>
+    <span className={`inline-block shrink-0 overflow-hidden bg-raised ring-1 ring-white/10 ring-inset ${SIZES[size]}`}>
       {person?.avatar_path ? (
         // Served by our own route, which checks that the viewer shares a league with this player.
         // eslint-disable-next-line @next/next/no-img-element

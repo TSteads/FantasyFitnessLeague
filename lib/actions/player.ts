@@ -1,9 +1,12 @@
 'use server';
 
+import { revalidatePath } from 'next/cache';
+import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
-import { rows } from '@/lib/data';
+import { LEAGUE_COOKIE, one, rows } from '@/lib/data';
+import { safePath } from '@/lib/paths';
 import { createClient, getUserId } from '@/lib/supabase/server';
-import { type ActionState, call, text } from './run';
+import { type ActionState, call, LEAGUE_COOKIE_OPTIONS, text } from './run';
 
 export const submitCheckin = async (gameweek: string, payload: Record<string, unknown>) => call('submit_checkin', { p_gameweek: gameweek, p_payload: payload }, 'Check-in submitted');
 export const requestReopen = async (_: ActionState, f: FormData) => call('request_reopen', { p_checkin: text(f, 'id'), p_reason: text(f, 'reason') }, 'Request sent to your administrator');
@@ -29,6 +32,19 @@ export async function setAvatar(path: string | null): Promise<ActionState> {
 }
 export const updatePrivacy = async (_: ActionState, f: FormData) => call('update_privacy', { p_weight: text(f, 'weight'), p_measurements: text(f, 'measurements'), p_photos: text(f, 'photos'), p_stats: text(f, 'stats') }, 'Privacy settings saved');
 export const markRead = async () => call('mark_notifications_read', {}, 'All caught up');
+
+// Marks it read, switches to the league it is about and goes there.
+export async function openNotification(f: FormData) {
+  const db = await createClient();
+  const userId = await getUserId();
+  const n = await one<{ id: number; league_id: string | null; href: string }>(db.from('notifications').select('id, league_id, href').eq('id', text(f, 'id')).maybeSingle());
+  if (!n) redirect('/notifications');
+  const [member] = n.league_id ? await rows(db.from('league_members').select('id').eq('league_id', n.league_id).eq('user_id', userId ?? '').eq('status', 'active')) : [];
+  await db.rpc('read_notification', { p_id: n.id });
+  if (member) (await cookies()).set(LEAGUE_COOKIE, n.league_id!, LEAGUE_COOKIE_OPTIONS);
+  revalidatePath('/', 'layout');
+  redirect(member || !n.league_id ? safePath(n.href) : '/leagues');
+}
 
 async function deleteFiles(includeAvatar: boolean) {
   const db = await createClient();
